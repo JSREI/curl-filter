@@ -26,16 +26,21 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, onSave, onCancel }) => {
   const { t } = useTranslation();
   const [editedRule, setEditedRule] = useState<FilterRule>(rule);
   const [validation, setValidation] = useState(() => validateRule(rule));
+  // 用户是否已经开始填写，未填写时不把“必填为空”当成错误展示出来
+  const [touched, setTouched] = useState(false);
 
   useEffect(() => {
     setValidation(validateRule(editedRule));
   }, [editedRule]);
 
   const handleFieldChange = <K extends keyof FilterRule>(field: K, value: FilterRule[K]) => {
+    setTouched(true);
     setEditedRule((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSave = () => {
+    // 点保存即视为已填写：此时必须展示校验结果，否则用户会觉得按钮没反应
+    setTouched(true);
     if (validation.isValid) {
       onSave(updateRuleTimestamp(editedRule));
     }
@@ -62,7 +67,7 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, onSave, onCancel }) => {
 
   return (
     <Flex vertical gap={8} className="rule-editor">
-      {validation.errors.length > 0 && (
+      {(touched || validation.errors.some((e) => !e.includes('需要指定匹配值'))) && validation.errors.length > 0 && (
         <Alert type="error" showIcon message={validation.errors.join('; ')} />
       )}
       {validation.warnings.length > 0 && (
@@ -215,7 +220,7 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, onSave, onCancel }) => {
           type="primary"
           icon={<SaveOutlined />}
           onClick={handleSave}
-          disabled={!validation.isValid}
+          disabled={touched && !validation.isValid}
         >
           {t('ruleEditor.saveRule')}
         </Button>

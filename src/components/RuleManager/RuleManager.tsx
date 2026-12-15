@@ -201,9 +201,6 @@ const RuleManager: React.FC<RuleManagerProps> = ({ onRulesChange }) => {
           <Button icon={<SettingOutlined />} onClick={() => setIsTemplateOpen(true)}>
             {t('buttons.applyTemplate')}
           </Button>
-          {isEditing && (
-            <Button onClick={() => setIsEditing(false)}>{t('buttons.back')}</Button>
-          )}
         </Flex>
         <Flex gap={4}>
           <Button type="text" icon={<ReloadOutlined />} onClick={loadRulesFromStorage} aria-label={t('buttons.refresh')} />
