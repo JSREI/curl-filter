@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { CurlFilterPage } from '../page-objects/CurlFilterPage';
 import { HistoryManagerPage } from '../page-objects/HistoryManagerPage';
 import { STANDARD_CURL_COMMANDS, I18N_TEST_DATA } from '../utils/test-data';
-import { takeScreenshot, clearBrowserStorage, setBrowserStorage, getBrowserStorage } from '../utils/test-helpers';
+import { takeScreenshot, clearBrowserStorage } from '../utils/test-helpers';
 
 test.describe('综合功能测试', () => {
   let curlFilterPage: CurlFilterPage;
@@ -16,7 +16,7 @@ test.describe('综合功能测试', () => {
   });
 
   test.describe('历史记录管理', () => {
-    test('应该自动保存过滤历史', async ({ page }) => {
+    test('应该自动保存过滤历史', async () => {
       // 执行过滤操作
       const result = await curlFilterPage.performCompleteFilterFlow(STANDARD_CURL_COMMANDS.simpleGet);
       expect(result.success).toBe(true);
@@ -35,7 +35,7 @@ test.describe('综合功能测试', () => {
       expect(firstEntry.timestamp).toBeTruthy();
     });
 
-    test('应该能够查看历史记录详情', async ({ page }) => {
+    test('应该能够查看历史记录详情', async () => {
       // 先创建一条历史记录
       await curlFilterPage.performCompleteFilterFlow(STANDARD_CURL_COMMANDS.postWithJson);
       
@@ -54,7 +54,7 @@ test.describe('综合功能测试', () => {
       expect(outputCurl).toContain('curl');
     });
 
-    test('应该能够编辑历史记录', async ({ page }) => {
+    test('应该能够编辑历史记录', async () => {
       // 先创建一条历史记录
       await curlFilterPage.performCompleteFilterFlow(STANDARD_CURL_COMMANDS.simpleGet);
       
@@ -75,7 +75,7 @@ test.describe('综合功能测试', () => {
       expect(updatedEntry.tags).toContain('test');
     });
 
-    test('应该能够搜索历史记录', async ({ page }) => {
+    test('应该能够搜索历史记录', async () => {
       // 创建多条不同的历史记录
       await curlFilterPage.performCompleteFilterFlow(STANDARD_CURL_COMMANDS.simpleGet);
       await curlFilterPage.performCompleteFilterFlow(STANDARD_CURL_COMMANDS.postWithJson);
@@ -92,7 +92,7 @@ test.describe('综合功能测试', () => {
       expect(historyCount).toBe(1);
     });
 
-    test('应该能够收藏历史记录', async ({ page }) => {
+    test('应该能够收藏历史记录', async () => {
       // 创建历史记录
       await curlFilterPage.performCompleteFilterFlow(STANDARD_CURL_COMMANDS.simpleGet);
       
@@ -114,7 +114,7 @@ test.describe('综合功能测试', () => {
       expect(favoriteCount).toBe(1);
     });
 
-    test('应该能够删除历史记录', async ({ page }) => {
+    test('应该能够删除历史记录', async () => {
       // 创建历史记录
       await curlFilterPage.performCompleteFilterFlow(STANDARD_CURL_COMMANDS.simpleGet);
       
@@ -183,7 +183,7 @@ test.describe('综合功能测试', () => {
       expect(title).toContain(I18N_TEST_DATA.expectedTexts.en.title);
     });
 
-    test('应该处理存储容量限制', async ({ page }) => {
+    test('应该处理存储容量限制', async () => {
       // 创建大量历史记录来测试存储限制
       for (let i = 0; i < 10; i++) {
         await curlFilterPage.performCompleteFilterFlow(`curl 'https://api.example.com/test${i}'`);
@@ -248,7 +248,7 @@ test.describe('综合功能测试', () => {
       expect(filterButtonText).toContain(I18N_TEST_DATA.expectedTexts.en.applyFilter);
     });
 
-    test('应该在不同语言间正确切换', async ({ page }) => {
+    test('应该在不同语言间正确切换', async () => {
       // 中文 -> 英文 -> 中文
       await curlFilterPage.switchLanguage('zh');
       let title = await curlFilterPage.getTitle();
@@ -305,7 +305,7 @@ test.describe('综合功能测试', () => {
       expect(title).toBeTruthy();
     });
 
-    test('应该处理大文本输入', async ({ page }) => {
+    test('应该处理大文本输入', async () => {
       // 创建超大的cURL命令
       let largeCurl = 'curl https://api.example.com/test';
       for (let i = 0; i < 100; i++) {
@@ -322,7 +322,7 @@ test.describe('综合功能测试', () => {
   });
 
   test.describe('性能和压力测试', () => {
-    test('应该在合理时间内处理复杂操作', async ({ page }) => {
+    test('应该在合理时间内处理复杂操作', async () => {
       const startTime = Date.now();
       
       // 执行复杂的过滤操作
@@ -335,7 +335,7 @@ test.describe('综合功能测试', () => {
       expect(processingTime).toBeLessThan(5000); // 5秒内完成
     });
 
-    test('应该处理并发操作', async ({ page }) => {
+    test('应该处理并发操作', async () => {
       // 快速连续执行多个操作
       const operations = [];
       for (let i = 0; i < 5; i++) {
@@ -405,7 +405,7 @@ test.describe('综合功能测试', () => {
   test.afterEach(async ({ page }) => {
     try {
       await curlFilterPage.closeCurrentDialog();
-    } catch (e) {
+    } catch {
       // 忽略关闭错误
     }
     

@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { CurlFilterPage } from '../page-objects/CurlFilterPage';
 import { RuleManagerPage } from '../page-objects/RuleManagerPage';
-import { FILTER_RULES_TEST_DATA } from '../utils/test-data';
 import { takeScreenshot, clearBrowserStorage } from '../utils/test-helpers';
 
 test.describe('过滤规则管理测试', () => {
@@ -61,7 +60,7 @@ test.describe('过滤规则管理测试', () => {
   });
 
   test.describe('规则CRUD操作', () => {
-    test('应该能够创建新规则', async ({ page }) => {
+    test('应该能够创建新规则', async () => {
       // 打开规则管理
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -95,7 +94,7 @@ test.describe('过滤规则管理测试', () => {
       expect(ruleIndex).toBeGreaterThanOrEqual(0);
     });
 
-    test('应该能够编辑现有规则', async ({ page }) => {
+    test('应该能够编辑现有规则', async () => {
       // 先创建一个规则
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -143,7 +142,7 @@ test.describe('过滤规则管理测试', () => {
       expect(ruleData.enabled).toBe(updatedRule.enabled);
     });
 
-    test('应该能够删除规则', async ({ page }) => {
+    test('应该能够删除规则', async () => {
       // 先创建一个规则
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -172,7 +171,7 @@ test.describe('过滤规则管理测试', () => {
       expect(deletedIndex).toBe(-1);
     });
 
-    test('应该能够启用/禁用规则', async ({ page }) => {
+    test('应该能够启用/禁用规则', async () => {
       // 先创建一个启用的规则
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -216,7 +215,7 @@ test.describe('过滤规则管理测试', () => {
   });
 
   test.describe('规则验证', () => {
-    test('应该验证规则名称不能为空', async ({ page }) => {
+    test('应该验证规则名称不能为空', async () => {
       // 打开规则管理
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -243,7 +242,7 @@ test.describe('过滤规则管理测试', () => {
       expect(errorMessage).toContain('名称');
     });
 
-    test('应该验证匹配值格式', async ({ page }) => {
+    test('应该验证匹配值格式', async () => {
       // 打开规则管理
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -269,7 +268,7 @@ test.describe('过滤规则管理测试', () => {
       expect(errorMessage).toBeTruthy();
     });
 
-    test('应该验证优先级范围', async ({ page }) => {
+    test('应该验证优先级范围', async () => {
       // 打开规则管理
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -297,7 +296,7 @@ test.describe('过滤规则管理测试', () => {
   });
 
   test.describe('模板应用', () => {
-    test('应该能够应用内置模板', async ({ page }) => {
+    test('应该能够应用内置模板', async () => {
       // 打开规则管理
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -357,7 +356,7 @@ test.describe('过滤规则管理测试', () => {
       expect(await selectAllCheckbox.isChecked()).toBe(true);
     });
 
-    test('应该能够批量删除规则', async ({ page }) => {
+    test('应该能够批量删除规则', async () => {
       // 先创建几个规则
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -396,7 +395,7 @@ test.describe('过滤规则管理测试', () => {
       expect(newCount).toBeLessThan(initialCount);
     });
 
-    test('应该能够批量启用/禁用规则', async ({ page }) => {
+    test('应该能够批量启用/禁用规则', async () => {
       // 先创建几个禁用的规则
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -435,7 +434,7 @@ test.describe('过滤规则管理测试', () => {
   });
 
   test.describe('搜索和过滤', () => {
-    test('应该能够搜索规则', async ({ page }) => {
+    test('应该能够搜索规则', async () => {
       // 先创建几个规则
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -476,7 +475,7 @@ test.describe('过滤规则管理测试', () => {
       expect(foundRule.name).toContain('用户代理');
     });
 
-    test('应该能够按启用状态过滤', async ({ page }) => {
+    test('应该能够按启用状态过滤', async () => {
       // 先创建启用和禁用的规则
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -527,7 +526,7 @@ test.describe('过滤规则管理测试', () => {
     // 关闭规则管理对话框
     try {
       await curlFilterPage.closeCurrentDialog();
-    } catch (e) {
+    } catch {
       // 忽略关闭错误
     }
     

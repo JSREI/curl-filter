@@ -8,7 +8,7 @@
 #   ./start.sh --help   # 显示帮助信息
 #
 # 功能特性：
-#   1. 自动检测并终止占用端口 25519 的进程
+#   1. 自动检测并终止占用端口 25521 的进程
 #   2. 自动检测并终止项目相关的 Node.js 进程
 #   3. 检查并安装项目依赖（如果需要）
 #   4. 启动 Vite 开发服务器
@@ -26,7 +26,7 @@ NC='\033[0m' # No Color
 
 # 项目配置
 PROJECT_NAME="coze-plugin-curl-filter"
-PORT=25519
+PORT=25521
 LOG_FILE="./server.log"
 
 # 显示帮助信息
@@ -49,7 +49,7 @@ show_help() {
     echo -e "${GREEN}服务信息:${NC}"
     echo -e "  • 项目名称: $PROJECT_NAME"
     echo -e "  • 服务端口: $PORT"
-    echo -e "  • 访问地址: http://localhost:$PORT"
+    echo -e "  • 访问地址: http://localhost:$PORT/curl-filter/"
     echo -e "  • 日志文件: $LOG_FILE"
     echo -e "${BLUE}========================================${NC}"
 }
@@ -197,7 +197,7 @@ if kill -0 $SERVER_PID 2>/dev/null; then
     echo -e "${GREEN}========================================${NC}"
     echo -e "${GREEN}  服务启动成功！${NC}"
     echo -e "${GREEN}========================================${NC}"
-    echo -e "${GREEN}服务地址: http://localhost:$PORT${NC}"
+    echo -e "${GREEN}服务地址: http://localhost:$PORT/curl-filter/${NC}"
     echo -e "${GREEN}进程 ID: $SERVER_PID${NC}"
     echo -e "${GREEN}日志文件: $LOG_FILE${NC}"
     echo -e "${YELLOW}使用 Ctrl+C 停止服务或运行以下命令:${NC}"

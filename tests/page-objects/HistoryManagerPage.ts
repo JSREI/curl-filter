@@ -1,4 +1,4 @@
-import { Page, Locator, expect } from '@playwright/test';
+import { Page } from '@playwright/test';
 import { waitForElement, safeClick, safeType } from '../utils/test-helpers';
 
 /**

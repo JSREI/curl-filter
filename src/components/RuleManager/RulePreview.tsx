@@ -21,7 +21,7 @@ import {
   Warning as WarningIcon
 } from '@mui/icons-material';
 
-import type { FilterRule, FilterContext, FilterResult } from '../../types/filterRules';
+import type { FilterRule, FilterContext, FilterResult, JsonBody } from '../../types/filterRules';
 import { parseCurl } from '../../utils/curlParser';
 import { FilterEngine } from '../../utils/filterEngine';
 
@@ -75,8 +75,8 @@ const RulePreview: React.FC<RulePreviewProps> = ({
 
   const renderDataComparison = (
     title: string,
-    originalData: Record<string, any>,
-    filteredData: Record<string, any>
+    originalData: Record<string, string>,
+    filteredData: Record<string, string>
   ) => {
     const originalKeys = Object.keys(originalData);
     const filteredKeys = Object.keys(filteredData);
@@ -190,7 +190,7 @@ const RulePreview: React.FC<RulePreviewProps> = ({
     );
   };
 
-  const renderJsonComparison = (originalJson: any, filteredJson: any) => {
+  const renderJsonComparison = (originalJson: JsonBody, filteredJson: JsonBody) => {
     if (!originalJson && !filteredJson) {
       return (
         <Box sx={{ mb: 3 }}>

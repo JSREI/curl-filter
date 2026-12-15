@@ -81,7 +81,7 @@ export const BOUNDARY_TEST_DATA = {
     }'`,
   
   // 包含转义字符
-  withEscapes: `curl 'https://api.example.com/test' -d '{"message":"Hello \"World\"\\nNew line"}'`
+  withEscapes: String.raw`curl 'https://api.example.com/test' -d '{"message":"Hello \"World\"\nNew line"}'`
 };
 
 /**

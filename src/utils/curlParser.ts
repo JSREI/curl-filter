@@ -1,12 +1,14 @@
 // cURL命令解析和过滤工具
 
+import type { JsonBody } from '../types/filterRules';
+
 export interface ParsedCurl {
   url: string;
   method: string;
   headers: Record<string, string>;
   queryParams: Record<string, string>;
   formData: Record<string, string>;
-  jsonBody: any;
+  jsonBody: JsonBody;
   data?: string; // 原始数据，保持向后兼容
   otherOptions: string[];
 }
@@ -70,11 +72,11 @@ function parseFormData(data: string): Record<string, string> {
 /**
  * 尝试解析JSON数据
  */
-function parseJsonBody(data: string): any {
+function parseJsonBody(data: string): JsonBody {
   if (!data) return null;
 
   try {
-    return JSON.parse(data);
+    return JSON.parse(data) as JsonBody;
   } catch {
     return null;
   }

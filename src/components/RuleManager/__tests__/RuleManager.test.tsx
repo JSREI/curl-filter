@@ -19,14 +19,14 @@ vi.mock('../../../utils/indexedDBStorage', () => ({
 // Mock i18next
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, options?: any) => options?.defaultValue || key,
+    t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue || key,
   }),
 }))
 
 import { loadRules, saveRules } from '../../../utils/ruleStorage'
 
-const mockLoadRules = loadRules as any
-const mockSaveRules = saveRules as any
+const mockLoadRules = loadRules as unknown as ReturnType<typeof vi.fn>
+const mockSaveRules = saveRules as unknown as ReturnType<typeof vi.fn>
 
 describe('RuleManager - Rule Deletion', () => {
   const mockRules: FilterRule[] = [

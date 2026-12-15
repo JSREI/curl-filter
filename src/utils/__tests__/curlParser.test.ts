@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseCurl, type ParsedCurl } from '../curlParser'
+import { parseCurl } from '../curlParser'
 
 describe('curlParser', () => {
   describe('parseCurl', () => {

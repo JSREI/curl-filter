@@ -13,7 +13,7 @@ Object.defineProperty(window, 'indexedDB', {
 })
 
 // Mock console methods to reduce noise in tests
-;(globalThis as any).console = {
+;(globalThis as { console: Console }).console = {
   ...console,
   log: vi.fn(),
   debug: vi.fn(),

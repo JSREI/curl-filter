@@ -133,7 +133,7 @@ export async function clearBrowserStorage(page: Page): Promise<void> {
 /**
  * 设置浏览器存储数据
  */
-export async function setBrowserStorage(page: Page, key: string, value: any): Promise<void> {
+export async function setBrowserStorage(page: Page, key: string, value: unknown): Promise<void> {
   await page.evaluate(({ key, value }) => {
     localStorage.setItem(key, JSON.stringify(value));
   }, { key, value });
@@ -142,7 +142,7 @@ export async function setBrowserStorage(page: Page, key: string, value: any): Pr
 /**
  * 获取浏览器存储数据
  */
-export async function getBrowserStorage(page: Page, key: string): Promise<any> {
+export async function getBrowserStorage(page: Page, key: string): Promise<unknown> {
   return await page.evaluate((key) => {
     const value = localStorage.getItem(key);
     return value ? JSON.parse(value) : null;

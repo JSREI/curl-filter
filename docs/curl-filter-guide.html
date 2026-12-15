@@ -1,0 +1,462 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>cURL 过滤器项目导览</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="这是 JSREI 的 curl-filter 项目讲解页。讲一个浏览器工具：把 Chrome 开发者工具复制出来的 cURL 命令，按自定义规则删掉多余的请求头、查询参数、表单字段和 JSON 字段，再重新拼成一条干净的 cURL。页面包含一个过滤流程图、规则的三个维度与优先级说明、源码文件地图、本地启动步骤，以及实测发现的输出重建、delete_all 失效等问题。关键词：curl 清洗、请求头过滤、规则模板、IndexedDB、React、TypeScript、Postman 导入、Coze 插件。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap">
+<style>
+/* 设计令牌：技术文档气质，冷灰偏绿的中性色，强调色取自工具自己的主色 #00a86b 的加深版 */
+:root {
+  --bg: #f4f7f5;
+  --surface: #ffffff;
+  --surface-2: #eef2ef;
+  --fg: #14201c;
+  --fg-muted: #56655f;
+  --line: #d5ddd9;
+  --accent: #0a7355;
+  --accent-soft: #e0f2ea;
+  --warn: #8a4a12;
+  --warn-soft: #fbefe2;
+  --code-bg: #eff3f1;
+  --radius: 6px;
+  --font-sans: "IBM Plex Sans", "Noto Sans SC", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", "Noto Sans SC", "Noto Sans CJK SC", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.9688rem;
+  --fs-lg: 1.125rem;
+  --fs-h2: 1.5rem;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101614;
+    --surface: #17201d;
+    --surface-2: #1c2723;
+    --fg: #e4ebe6;
+    --fg-muted: #98a6a0;
+    --line: #2a3732;
+    --accent: #4fd1a2;
+    --accent-soft: #163027;
+    --warn: #efb37c;
+    --warn-soft: #2a2015;
+    --code-bg: #1a2421;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101614;
+  --surface: #17201d;
+  --surface-2: #1c2723;
+  --fg: #e4ebe6;
+  --fg-muted: #98a6a0;
+  --line: #2a3732;
+  --accent: #4fd1a2;
+  --accent-soft: #163027;
+  --warn: #efb37c;
+  --warn-soft: #2a2015;
+  --code-bg: #1a2421;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: 1.68;
+  margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  max-width: 780px;
+  margin: 0 auto;
+  padding-block: 48px 96px;
+}
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* 页眉 */
+.masthead { display: flex; flex-direction: column; gap: 16px; padding-bottom: 32px; border-bottom: 1px solid var(--line); }
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+h1 {
+  font-size: clamp(2rem, 6vw, 2.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  margin: 0;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.lede { margin: 0; font-size: var(--fs-lg); color: var(--fg); max-width: 62ch; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--fg-muted);
+  background: var(--surface);
+  white-space: nowrap;
+}
+.chip-accent { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+/* 章节 */
+section { padding-top: 44px; }
+section > .eyebrow { display: block; margin-bottom: 8px; }
+h2 {
+  font-size: var(--fs-h2);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0 0 16px;
+  text-wrap: balance;
+}
+h3 { font-size: var(--fs-lg); font-weight: 600; margin: 28px 0 10px; }
+p { margin: 0 0 14px; max-width: 68ch; }
+p + p { margin-top: 0; }
+ul, ol { margin: 0 0 16px; padding-left: 1.35em; max-width: 68ch; }
+li { margin-bottom: 6px; }
+
+/* 代码 */
+pre {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  margin: 0 0 12px;
+  white-space: pre;
+  color: var(--fg);
+  tab-size: 2;
+}
+code { font-family: var(--font-mono); font-size: 0.92em; background: var(--surface-2); padding: 1px 5px; border-radius: 3px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+
+/* 前后对比 */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0 14px; }
+.compare > div { min-width: 0; }
+.compare h3 { margin: 0 0 8px; font-size: var(--fs-sm); font-family: var(--font-mono); font-weight: 500; color: var(--fg-muted); letter-spacing: 0.03em; }
+@media (max-width: 680px) { .compare { grid-template-columns: 1fr; } }
+
+/* 表格 */
+.table-wrap { overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); min-width: 520px; }
+thead th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+tbody td { padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:last-child td { border-bottom: none; }
+td.mono, th.mono { font-family: var(--font-mono); white-space: nowrap; }
+td.narrow { white-space: nowrap; }
+
+/* 图 */
+figure { margin: 0 0 8px; }
+.diagram { overflow-x: auto; padding-bottom: 4px; }
+.diagram svg { display: block; width: 760px; max-width: none; height: auto; }
+figcaption { font-size: var(--fs-sm); color: var(--fg-muted); margin-top: 10px; max-width: 68ch; }
+
+/* 坑 */
+.pit { padding: 20px 0 4px; border-top: 1px solid var(--line); }
+.pit:first-of-type { border-top: none; padding-top: 4px; }
+.pit-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.pit-num { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--fg-muted); }
+.pit-title { font-weight: 600; font-size: var(--fs-lg); margin: 0; }
+.tag {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+.tag-verified { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.tag-warn { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
+.pit p { margin-bottom: 10px; }
+.pit .fix { color: var(--fg-muted); font-size: var(--fs-sm); }
+.fix-label { font-family: var(--font-mono); color: var(--accent); font-size: var(--fs-xs); letter-spacing: 0.04em; margin-right: 6px; }
+
+/* 收束 */
+.closing { margin-top: 48px; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.closing h2 { font-size: var(--fs-lg); margin-bottom: 12px; }
+.closing ol { margin-bottom: 0; }
+.closing li { margin-bottom: 10px; }
+</style>
+
+<main>
+  <header class="masthead">
+    <span class="eyebrow">JSREI · 浏览器工具</span>
+    <h1>cURL 过滤器</h1>
+    <p class="lede">把 Chrome 里 “Copy as cURL” 复制出来的一大串命令，按你定义的规则删掉 UA、<code>sec-*</code>、缓存头这些噪音，重新拼成一条干净、能直接粘进 Postman、Apifox 或 Coze 插件配置的 cURL。</p>
+    <div class="meta-row">
+      <span class="chip chip-accent">React 19 · TypeScript · MUI · Vite</span>
+      <span class="chip">IndexedDB 存储</span>
+      <span class="chip">中 / 英界面</span>
+      <span class="chip">包名 coze-plugin-curl-filter</span>
+      <span class="chip">Apache-2.0</span>
+    </div>
+    <p style="margin:0;font-size:var(--fs-sm);color:var(--fg-muted)">
+      在线版：<a href="https://jsrei.github.io/curl-filter/">jsrei.github.io/curl-filter</a> · 源码：<a href="https://github.com/JSREI/curl-filter">github.com/JSREI/curl-filter</a>
+    </p>
+  </header>
+
+  <section>
+    <span class="eyebrow">01 · 它替你做的那一步</span>
+    <h2>手工删请求头，容易漏也容易删错</h2>
+    <p>从 DevTools 复制出来的 cURL，通常带着十几个请求头。真正属于这次业务请求的，往往只有 <code>content-type</code>、<code>authorization</code>、<code>cookie</code> 这少数几个，其余都是浏览器的身份和缓存噪音。手工清一遍费时，还容易把认证头一起删掉。</p>
+    <p>这个工具把“该删哪些、保留哪些”变成一组可编辑的规则，粘贴、过滤、复制，一次完成。README 里展示的目标形态是这样：</p>
+    <div class="compare">
+      <div>
+        <h3>从 DevTools 复制出来</h3>
+        <pre>curl 'https://api.example.com/users?page=1' \
+  -H 'accept: application/json' \
+  -H 'accept-language: zh-CN,zh;q=0.9' \
+  -H 'cache-control: no-cache' \
+  -H 'sec-ch-ua: "Chromium";v="120"' \
+  -H 'sec-fetch-dest: empty' \
+  -H 'user-agent: Mozilla/5.0 ...'</pre>
+      </div>
+      <div>
+        <h3>README 里的目标结果</h3>
+        <pre>curl 'https://api.example.com/users?page=1' \
+  -H 'accept: application/json' \
+  -H 'cache-control: no-cache'</pre>
+      </div>
+    </div>
+    <p style="color:var(--fg-muted);font-size:var(--fs-sm)">注意：这里是 README 描述的目标形态。当前代码重建 URL 时会把查询参数拼两遍，实际输出并不完全长这样，见第 06 节第 1 条。</p>
+    <p>项目最早叫 <code>coze-plugin-curl-filter</code>（<code>package.json</code> 和 <code>start.sh</code> 里还是这个名字），起始场景是为 Coze 插件准备请求；现在定位已经更宽，Postman、Apifox、Insomnia 以及纯手工测接口都能用。没有后端、没有账号，所有计算都在浏览器里完成，适合放在 GitHub Pages 这种静态托管上。</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">02 · 心智模型</span>
+    <h2>一条规则就是一个四元组</h2>
+    <p>整个应用只有一种抽象：<strong>过滤规则</strong>。每条规则选定一个目标、一个动作、一种匹配方式和优先级，引擎按目标分组执行。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>维度</th><th>取值</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">target</td><td class="mono">headers / query_params / form_data / json_body</td><td>作用于请求头、URL 查询参数、表单字段、JSON 顶层字段</td></tr>
+          <tr><td class="mono">action</td><td class="mono">delete</td><td>删掉匹配的项</td></tr>
+          <tr><td class="mono"></td><td class="mono">delete_all</td><td>清空整个目标，忽略匹配值</td></tr>
+          <tr><td class="mono"></td><td class="mono">keep</td><td>保留匹配的项。单独用是空操作，后面细说</td></tr>
+          <tr><td class="mono"></td><td class="mono">keep_all</td><td>整个目标原样不动</td></tr>
+          <tr><td class="mono">matchMode</td><td class="mono">exact / contains / starts_with / ends_with / regex</td><td>精确、包含、前缀、后缀、正则。<code>exact</code> 区分大小写，其余不区分</td></tr>
+          <tr><td class="mono">priority</td><td class="mono">0 – 100</td><td>数字越大越先执行，只在同一目标内部比较</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>有三条容易踩的语义，值得单独记住：</p>
+    <ul>
+      <li><strong>请求头名在解析时已转成小写</strong>，所以 <code>exact</code> 规则的匹配值也要写小写，比如 <code>content-type</code>。</li>
+      <li><strong>每个目标只有一条全局规则生效</strong>：引擎先按优先级挑出该目标下最高的 <code>delete_all</code> 或 <code>keep_all</code> 执行，其余全局规则被忽略；之后才跑 <code>delete</code> / <code>keep</code>。</li>
+      <li><strong><code>keep</code> 不会删掉别的项</strong>，它只是把匹配项写回结果。想“只留几个头”，必须先用 <code>delete_all</code> 清空，再用若干条 <code>keep</code> 把要留的加回来。五个内置模板都是这个搭法。</li>
+    </ul>
+    <p>内置模板共 5 个：仅保留认证信息（auth-only）、清理调试信息（debug-cleanup）、API 测试（api-test）、最小化请求（minimal）、完整保留（keep-all）。应用模板时是<strong>整组替换</strong>现有规则，不是追加。</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">03 · 数据流</span>
+    <h2>文本进，结构过一遍，文本出</h2>
+    <figure>
+      <div class="diagram">
+      <svg viewBox="0 0 880 290" width="760" role="img" aria-label="cURL 过滤器的数据流：粘贴的 cURL 文本经 parseCurl 解析成结构化对象，交给 FilterEngine 按 IndexedDB 中的规则过滤，再由 buildCurlFromContext 重建为 cURL 文本输出，同时写入历史记录。">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--fg-muted)"></path>
+          </marker>
+        </defs>
+        <g font-family="IBM Plex Sans, sans-serif">
+          <!-- 顶行 -->
+          <rect x="0" y="14" width="140" height="66" rx="5" fill="var(--surface)" stroke="var(--line)"></rect>
+          <text x="16" y="42" font-size="13" font-weight="600" fill="var(--fg)">粘贴的 cURL</text>
+          <text x="16" y="62" font-size="10.5" fill="var(--fg-muted)">来自 DevTools</text>
+
+          <line x1="144" y1="47" x2="174" y2="47" stroke="var(--fg-muted)" stroke-width="1.4" marker-end="url(#arrow)"></line>
+
+          <rect x="178" y="14" width="168" height="66" rx="5" fill="var(--surface)" stroke="var(--line)"></rect>
+          <text x="194" y="40" font-size="12.5" fill="var(--fg)">parseCurl()</text>
+          <text x="194" y="60" font-size="10.5" fill="var(--fg-muted)">url · headers · query…</text>
+
+          <line x1="350" y1="47" x2="380" y2="47" stroke="var(--fg-muted)" stroke-width="1.4" marker-end="url(#arrow)"></line>
+
+          <rect x="384" y="8" width="200" height="78" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"></rect>
+          <text x="400" y="36" font-size="13" font-weight="600" fill="var(--fg)">FilterEngine</text>
+          <text x="400" y="56" font-size="10.5" fill="var(--fg-muted)">按目标分组，按优先级</text>
+          <text x="400" y="72" font-size="10.5" fill="var(--fg-muted)">delete / keep / all</text>
+
+          <line x1="588" y1="47" x2="618" y2="47" stroke="var(--fg-muted)" stroke-width="1.4" marker-end="url(#arrow)"></line>
+
+          <rect x="622" y="14" width="150" height="66" rx="5" fill="var(--surface)" stroke="var(--line)"></rect>
+          <text x="638" y="40" font-size="12.5" fill="var(--fg)">重建命令</text>
+          <text x="638" y="60" font-size="10.5" fill="var(--fg-muted)">CurlFilter.tsx 内</text>
+
+          <line x1="776" y1="47" x2="806" y2="47" stroke="var(--fg-muted)" stroke-width="1.4" marker-end="url(#arrow)"></line>
+
+          <rect x="810" y="14" width="70" height="66" rx="5" fill="var(--surface)" stroke="var(--line)"></rect>
+          <text x="822" y="42" font-size="12.5" fill="var(--fg)">输出</text>
+          <text x="822" y="62" font-size="10.5" fill="var(--fg-muted)">可复制</text>
+
+          <!-- 底行 -->
+          <rect x="384" y="196" width="200" height="70" rx="5" fill="var(--surface)" stroke="var(--line)"></rect>
+          <text x="400" y="222" font-size="12.5" fill="var(--fg)">规则 FilterRule[]</text>
+          <text x="400" y="242" font-size="10.5" fill="var(--fg-muted)">CurlFilterDB · rules</text>
+
+          <line x1="484" y1="192" x2="484" y2="92" stroke="var(--fg-muted)" stroke-width="1.4" marker-end="url(#arrow)"></line>
+          <text x="494" y="150" font-size="10.5" fill="var(--fg-muted)">只喂启用的规则</text>
+
+          <rect x="622" y="196" width="150" height="70" rx="5" fill="var(--surface)" stroke="var(--line)"></rect>
+          <text x="638" y="222" font-size="12.5" fill="var(--fg)">历史记录</text>
+          <text x="638" y="242" font-size="10.5" fill="var(--fg-muted)">CurlFilterDB · history</text>
+
+          <line x1="697" y1="86" x2="697" y2="192" stroke="var(--fg-muted)" stroke-width="1.4" marker-end="url(#arrow)"></line>
+          <text x="706" y="146" font-size="10.5" fill="var(--fg-muted)">每过滤一次写一条</text>
+        </g>
+      </svg>
+      </div>
+      <figcaption>一次过滤的数据流。中间的结构化对象是 <code>FilterContext</code>（headers、queryParams、formData、jsonBody、url、method），过滤结果叫 <code>FilterResult</code>，比它多带 <code>appliedRules</code> 和 <code>warnings</code>。规则和历史都落在浏览器 IndexedDB 的 <code>CurlFilterDB</code> 里。</figcaption>
+    </figure>
+    <pre><code>// 主界面里实际的做法（CurlFilter.tsx:115-145）
+const parsed = parseCurl(textToProcess)          // 文本 → ParsedCurl
+const result = filterEngine.applyFilters(ctx)    // 规则引擎 → FilterResult
+const newCurl = buildCurlFromContext(filtered)   // FilterResult → 文本，注意这个函数就在这里，不在 utils</code></pre>
+    <p>输入框每次停顿 800ms，且内容以 <code>curl</code> 开头、存在启用规则时，会自动跑一次过滤。三个快捷键：<code>Ctrl+Enter</code> 过滤、<code>Ctrl+K</code> 清空、<code>Ctrl+M</code> 打开规则管理。</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">04 · 代码地图</span>
+    <h2>七千多行，重心只在两个文件</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>路径</th><th>干什么</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">src/components/CurlFilter.tsx</td><td>主界面：状态、防抖自动过滤、输入校验、快捷键、<strong>输出重建</strong>、导出/复制</td></tr>
+          <tr><td class="mono">src/utils/curlParser.ts</td><td>把 cURL 文本拆成 <code>ParsedCurl</code>。文件末尾的 <code>filterHeaders</code> / <code>buildCurl</code> / <code>getFilterRules</code> 是旧方案遗留，没有地方引用</td></tr>
+          <tr><td class="mono">src/utils/filterEngine.ts</td><td>规则引擎：分组、优先级、匹配、delete / keep 语义</td></tr>
+          <tr><td class="mono">src/types/filterRules.ts</td><td>全部类型、常量、优先级范围、类型守卫；<code>HistoryEntry</code> 也在这</td></tr>
+          <tr><td class="mono">src/utils/ruleTemplates.ts</td><td>5 个内置模板，模板规则是“删除全部 + 逐条保留”的组合</td></tr>
+          <tr><td class="mono">src/utils/ruleValidation.ts</td><td>规则字段校验、<code>createDefaultRule</code>、更新时间戳</td></tr>
+          <tr><td class="mono">src/utils/indexedDBStorage.ts</td><td>数据库层：<code>CurlFilterDB</code>，四个 store（config / rules / history / backup），历史搜索、排序、分页、统计</td></tr>
+          <tr><td class="mono">src/utils/ruleStorage.ts</td><td>indexedDB 的门面，外加“每次操作前确保迁移完成”</td></tr>
+          <tr><td class="mono">src/utils/storageMigration.ts</td><td>把旧版 localStorage 里的规则迁到 IndexedDB</td></tr>
+          <tr><td class="mono">src/components/RuleManager/*</td><td>规则 CRUD、编辑器、列表、模板选择、过滤效果预览</td></tr>
+          <tr><td class="mono">src/components/HistoryManager/*</td><td>历史列表、搜索、收藏、标签、统计</td></tr>
+          <tr><td class="mono">src/i18n/*</td><td>中英文案。<code>zh.json</code> 里 <code>rules.enabled</code> 写了两遍，后者覆盖前者</td></tr>
+          <tr><td class="mono">tests/e2e + tests/page-objects</td><td>Playwright 用例和 Page Object，依赖没装，目前跑不起来</td></tr>
+          <tr><td class="mono">.github/workflows/deploy.yml</td><td>推 main：lint → test → build → GitHub Pages</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">05 · 跑起来</span>
+    <h2>四步，但第一步有个坑</h2>
+    <ol>
+      <li><strong>装依赖：</strong><code>npm install --ignore-scripts</code>。直接 <code>npm install</code> 会触发 <code>prepare</code> 脚本（type-check + lint + test），而 lint 目前有 108 个错误，安装会整体失败。type-check 本身是通过的。</li>
+      <li><strong>起开发服务器：</strong><code>npm run dev</code>，然后开 <code>http://localhost:25521/curl-filter/</code>。两处细节：<code>package.json</code> 的 <code>--port 25521</code> 会覆盖 <code>vite.config.ts</code> 里的 25519，实际生效的是 25521；<code>base</code> 设成了 <code>/curl-filter/</code>，所以路径前缀不能省。README、DEVELOPMENT.md 和 start.sh 里写的 25519 是旧的。</li>
+      <li><strong>先配规则再过滤：</strong>打开后点“规则管理” → “应用模板”，选一个模板。没有启用规则时，“应用过滤规则”按钮是禁用的，这是有意设计。</li>
+      <li><strong>构建：</strong><code>npm run build</code> 能过（实测约 16 秒）。主包约 666 kB，Vite 会提示 chunk 过大，不影响使用。</li>
+    </ol>
+    <p>数据全部在浏览器本地。换浏览器、清站点数据就没了；换设备靠规则管理的导出/导入 JSON 搬。另外 README 写的是 MIT 许可证，而 <code>LICENSE</code> 和 <code>package.json</code> 都是 Apache-2.0。</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">06 · 实测发现的坑</span>
+    <h2>我跑了一遍，这几处真的不对</h2>
+    <p>下面每条都在本地复现过（单测、构建、开发服务器都跑过）。标“实测”的是真实输出，标“代码”的是读实现确认的。</p>
+
+    <article class="pit">
+      <div class="pit-head"><span class="pit-num">01</span><h3 class="pit-title" style="margin:0">查询参数会被拼两遍</h3><span class="tag tag-verified">实测</span></div>
+      <p>输入带查询参数的 GET，输出里每个参数都出现两次。实测结果：</p>
+      <pre>输入 URL: https://api.example.com/users?page=1&amp;debug=1&amp;_t=123
+输出 URL: https://api.example.com/users?page=1&amp;debug=1&amp;_t=123&amp;page=1</pre>
+      <p>原因：<code>parseCurl</code> 保留了原始带 query 的 <code>url</code>，<code>buildCurlFromContext</code> 又把 <code>queryParams</code> 重新拼到它后面。只要 cURL 里有参数、又没被删光，就会重复。</p>
+      <p class="fix"><span class="fix-label">FIX</span>重建时先用 <code>new URL()</code> 把 <code>search</code> 清空再拼参数，或者干脆只由 <code>queryParams</code> 生成完整 URL。</p>
+    </article>
+
+    <article class="pit">
+      <div class="pit-head"><span class="pit-num">02</span><h3 class="pit-title" style="margin:0">delete_all 清空了，输出却等于没清</h3><span class="tag tag-verified">实测</span></div>
+      <p><code>query_params</code> 上加 <code>delete_all</code>：引擎把 <code>queryParams</code> 清成空对象，但重建时 URL 用的是原始 <code>url</code>，参数原样还在。<code>json_body</code> 上加 <code>delete_all</code>：<code>jsonBody</code> 清成 <code>{}</code>，重建逻辑看到空对象，就退回用原始 <code>data</code>，请求体又回来了。实测：</p>
+      <pre>delete_all 清空 JSON body 后，输出是：
+curl -d "{"a":1,"b":2}"
+
+双引号被内容里的双引号打断，这条命令在 shell 里本身也是坏的。</pre>
+      <p>顺带一处：重建统一用双引号包住 URL 和 <code>-d</code> 的值，值里若含 <code>$</code> 或反引号会被 shell 展开或执行。</p>
+      <p class="fix"><span class="fix-label">FIX</span>输出以 <code>FilterResult</code> 为唯一真相，不要回退原始 <code>data</code>；字符串用单引号并转义内部单引号；区分“用户删空了”和“本来就没有”。</p>
+    </article>
+
+    <article class="pit">
+      <div class="pit-head"><span class="pit-num">03</span><h3 class="pit-title" style="margin:0">keep 单独用是空操作</h3><span class="tag">代码</span></div>
+      <p>引擎只对匹配到的键做 <code>delete</code> 或“把原值写回”，从不删除未匹配的项。所以只勾一条 <code>keep authorization</code>，其余头一个都不会少。实测三条头全在。</p>
+      <p class="fix"><span class="fix-label">FIX</span>要么在编辑器里明确提示“keep 需要配合 delete_all”，要么把 keep 真正实现成白名单语义。</p>
+    </article>
+
+    <article class="pit">
+      <div class="pit-head"><span class="pit-num">04</span><h3 class="pit-title" style="margin:0">同一目标下，全局规则只有一条生效</h3><span class="tag">代码</span></div>
+      <p><code>globalRules[0]</code> 取的是该目标下优先级最高的那条 <code>delete_all</code> / <code>keep_all</code>，其余的全局规则被静默忽略；而且全局规则永远先于具体规则执行。也就是说优先级在这里只用来“决出哪条全局规则赢”，不是逐条按序执行。</p>
+      <p class="fix"><span class="fix-label">FIX</span>把这条写进文档，或改成按优先级逐条执行并给出冲突警告。</p>
+    </article>
+
+    <article class="pit">
+      <div class="pit-head"><span class="pit-num">05</span><h3 class="pit-title" style="margin:0">Chrome 复制的命令里有它不认的东西</h3><span class="tag">代码</span></div>
+      <p>解析器只覆盖了 <code>-X</code>、<code>-H</code>、<code>-d / --data / --data-raw</code> 和 URL。实际从 Chrome 复制出来的常用写法里：</p>
+      <ul>
+        <li><code>-b 'session=abc; ...'</code> 里的 Cookie 不会进 <code>headers</code>，重建时整个丢掉。Cookie 虽然列在 <code>AUTH_HEADERS</code> 里，但解析器根本不会产生它。</li>
+        <li><code>-F</code>（multipart 表单）、<code>--data-binary</code>、<code>--url</code> 都不识别。</li>
+        <li><code>--compressed</code> 这类其余选项进了 <code>otherOptions</code>，而重建函数不读 <code>otherOptions</code>，全部静默消失。</li>
+      </ul>
+      <p class="fix"><span class="fix-label">FIX</span>把 <code>-b/--cookie</code> 映射成 <code>cookie</code> 头，补 <code>-F</code>；暂不支持的类型在界面上明说，别静默丢。</p>
+    </article>
+
+    <article class="pit">
+      <div class="pit-head"><span class="pit-num">06</span><h3 class="pit-title" style="margin:0">自动过滤会把历史记录刷屏</h3><span class="tag">代码</span></div>
+      <p>自动过滤复用 <code>handleFilter</code>，而它在成功后会写一条历史。每次输入停顿超过 800ms 就产生一条，改一次规则又触发一次。历史列表很快会被打断的草稿占满。</p>
+      <p class="fix"><span class="fix-label">FIX</span>自动过滤不写历史，只在手动点按钮或按 <code>Ctrl+Enter</code> 时写；或按输入内容去重。</p>
+    </article>
+
+    <article class="pit">
+      <div class="pit-head"><span class="pit-num">07</span><h3 class="pit-title" style="margin:0">工程状态：装不上、测试不绿</h3><span class="tag tag-warn">实测</span></div>
+      <p>仓库当前状态是“能构建、不能干净安装、CI 会红”：</p>
+      <ul>
+        <li><code>npm install</code> 退出码 1，卡在 <code>prepare</code> 的 lint（108 个错误，其中不少 <code>no-explicit-any</code> 在 <code>tests/</code> 下）。</li>
+        <li><code>npm run test:run</code> 退出码 1。5 个单元测试文件、52 个用例全部通过，但 <code>tests/e2e</code> 的 5 个 Playwright 文件被 vitest 一起收集了，而 <code>@playwright/test</code> 不在依赖里，加载失败。</li>
+        <li><code>deploy.yml</code> 把 lint 和 test 放在 build 之前，按现状推 main 会在部署前失败。</li>
+      </ul>
+      <p class="fix"><span class="fix-label">FIX</span>装 <code>@playwright/test</code> 并把 e2e 排除出 vitest（<code>test.exclude</code> 或改用独立 config）；修 lint 或把 <code>prepare</code> 从安装流程里摘掉。两处都改完，部署链路才真正通。</p>
+    </article>
+  </section>
+
+  <div class="closing">
+    <h2>三句话记住这个项目</h2>
+    <ol>
+      <li><strong>解析用 <code>parseCurl</code>，过滤用 <code>FilterEngine</code>，重新拼命令的代码在主组件里。</strong>三者之间是 <code>ParsedCurl</code> 和 <code>FilterResult</code> 两种普通对象，没有服务端。</li>
+      <li><strong>规则 = 目标 + 动作 + 匹配 + 优先级。</strong>要“只留几个”，先 <code>delete_all</code> 再用 <code>keep</code> 补回来；单独的 <code>keep</code> 什么也不做。</li>
+      <li><strong>规则和历史都存在浏览器 IndexedDB 的 <code>CurlFilterDB</code> 里。</strong>换设备靠导出/导入 JSON。</li>
+    </ol>
+    <p style="margin:16px 0 0;color:var(--fg-muted);font-size:var(--fs-sm)">若只改一处：先修 01 和 02 的输出重建。所有带参数的 GET 和 <code>delete_all</code> 场景都卡在这两步上。若想让它更好用：补 <code>-b</code> Cookie 解析，让自动过滤不写历史。</p>
+  </div>
+</main>

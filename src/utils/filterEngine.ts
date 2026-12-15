@@ -3,12 +3,14 @@
 import type {
   FilterRule,
   FilterContext,
-  FilterResult
+  FilterResult,
+  JsonObject
 } from '../types/filterRules';
 import {
   FilterAction,
   FilterTarget,
-  MatchMode
+  MatchMode,
+  isJsonObject
 } from '../types/filterRules';
 
 /**
@@ -222,12 +224,13 @@ export class FilterEngine {
    * 应用JSON请求体规则
    */
   private applyJsonBodyRules(result: FilterResult, rules: FilterRule[]): void {
-    if (!result.jsonBody || typeof result.jsonBody !== 'object') {
+    if (!isJsonObject(result.jsonBody)) {
       return;
     }
 
-    const originalJsonBody = JSON.parse(JSON.stringify(result.jsonBody));
-    
+    const originalJsonBody = JSON.parse(JSON.stringify(result.jsonBody)) as JsonObject;
+    let currentJsonBody = result.jsonBody;
+
     // 处理全局规则
     const globalRules = rules.filter(r => 
       r.action === FilterAction.DELETE_ALL || r.action === FilterAction.KEEP_ALL
@@ -238,6 +241,7 @@ export class FilterEngine {
       
       if (highestGlobalRule.action === FilterAction.DELETE_ALL) {
         result.jsonBody = {};
+        currentJsonBody = result.jsonBody;
         result.appliedRules.push(highestGlobalRule.id);
       } else if (highestGlobalRule.action === FilterAction.KEEP_ALL) {
         result.appliedRules.push(highestGlobalRule.id);
@@ -245,19 +249,19 @@ export class FilterEngine {
     }
 
     // 处理具体规则
-    const specificRules = rules.filter(r => 
+    const specificRules = rules.filter(r =>
       r.action === FilterAction.DELETE || r.action === FilterAction.KEEP
     );
 
     specificRules.forEach(rule => {
       const matchingKeys = this.findMatchingKeys(Object.keys(originalJsonBody), rule);
-      
+
       if (matchingKeys.length > 0) {
         matchingKeys.forEach(key => {
           if (rule.action === FilterAction.DELETE) {
-            delete result.jsonBody[key];
+            delete currentJsonBody[key];
           } else if (rule.action === FilterAction.KEEP) {
-            result.jsonBody[key] = originalJsonBody[key];
+            currentJsonBody[key] = originalJsonBody[key];
           }
         });
         result.appliedRules.push(rule.id);

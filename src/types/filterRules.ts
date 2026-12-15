@@ -1,6 +1,34 @@
 // 过滤规则系统的类型定义
 
 /**
+ * 可解析 JSON 的任意值
+ */
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
+
+/**
+ * JSON 对象（过滤规则只作用在对象类型的请求体上）
+ */
+export type JsonObject = { [key: string]: JsonValue };
+
+/**
+ * JSON 请求体：解析成功时为对象或数组，失败时为 null
+ */
+export type JsonBody = JsonValue;
+
+/**
+ * 判断值是否为可以按键过滤的 JSON 对象（排除数组和 null）
+ */
+export function isJsonObject(value: JsonBody): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
  * 过滤动作类型
  */
 export const FilterAction = {
@@ -73,7 +101,7 @@ export interface FilterContext {
   headers: Record<string, string>;      // 请求头
   queryParams: Record<string, string>;  // 查询参数
   formData: Record<string, string>;     // 表单数据
-  jsonBody: any;                        // JSON请求体
+  jsonBody: JsonBody;                   // JSON请求体
   url: string;                          // 原始URL
   method: string;                       // HTTP方法
 }
@@ -85,7 +113,7 @@ export interface FilterResult {
   headers: Record<string, string>;      // 过滤后的请求头
   queryParams: Record<string, string>;  // 过滤后的查询参数
   formData: Record<string, string>;     // 过滤后的表单数据
-  jsonBody: any;                        // 过滤后的JSON请求体
+  jsonBody: JsonBody;                   // 过滤后的JSON请求体
   appliedRules: string[];               // 应用的规则ID列表
   warnings: string[];                   // 警告信息
 }

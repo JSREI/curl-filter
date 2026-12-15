@@ -195,7 +195,7 @@ npm run build
 
 ### Environment Configuration
 
-- **Development**: `http://localhost:25519`
+- **Development**: `http://localhost:25521/curl-filter/`
 - **Production**: `https://jsrei.github.io/curl-filter/`
 
 ## 🔍 Debugging

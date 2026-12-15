@@ -37,7 +37,7 @@ test.describe('主界面UI交互测试', () => {
       await expect(page.locator(curlFilterPage.selectors.githubLink)).toBeVisible();
     });
 
-    test('应该正确设置初始状态', async ({ page }) => {
+    test('应该正确设置初始状态', async () => {
       // 输入框应该为空
       const inputValue = await curlFilterPage.getInputValue();
       expect(inputValue).toBe('');
@@ -94,7 +94,7 @@ test.describe('主界面UI交互测试', () => {
       expect(clearButtonText).toContain(I18N_TEST_DATA.expectedTexts.en.clear);
     });
 
-    test('应该能够从英文切换回中文', async ({ page }) => {
+    test('应该能够从英文切换回中文', async () => {
       // 先切换到英文
       await curlFilterPage.switchLanguage('en');
       
@@ -146,7 +146,7 @@ test.describe('主界面UI交互测试', () => {
       await newPage.close();
     });
 
-    test('应该显示GitHub链接的工具提示', async ({ page }) => {
+    test('应该显示GitHub链接的工具提示', async () => {
       // 悬停在GitHub链接上
       const tooltip = await curlFilterPage.hoverAndGetTooltip(curlFilterPage.selectors.githubLink);
       
@@ -157,7 +157,7 @@ test.describe('主界面UI交互测试', () => {
   });
 
   test.describe('输入框交互', () => {
-    test('应该能够在输入框中输入文本', async ({ page }) => {
+    test('应该能够在输入框中输入文本', async () => {
       const testInput = 'curl https://api.example.com/test';
       
       // 输入文本
@@ -200,7 +200,7 @@ test.describe('主界面UI交互测试', () => {
       expect(isValid).toBe(false);
     });
 
-    test('应该能够清空输入内容', async ({ page }) => {
+    test('应该能够清空输入内容', async () => {
       const testInput = 'curl https://api.example.com/test';
       
       // 输入文本
@@ -216,7 +216,7 @@ test.describe('主界面UI交互测试', () => {
   });
 
   test.describe('键盘快捷键', () => {
-    test('应该支持Ctrl+K清空输入', async ({ page }) => {
+    test('应该支持Ctrl+K清空输入', async () => {
       const testInput = 'curl https://api.example.com/test';
       
       // 输入文本
@@ -263,7 +263,7 @@ test.describe('主界面UI交互测试', () => {
   });
 
   test.describe('工具提示显示', () => {
-    test('应该在按钮上显示工具提示', async ({ page }) => {
+    test('应该在按钮上显示工具提示', async () => {
       // 测试过滤按钮工具提示
       const filterTooltip = await curlFilterPage.hoverAndGetTooltip(curlFilterPage.selectors.filterButton);
       expect(filterTooltip).toBeTruthy();

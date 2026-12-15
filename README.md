@@ -1,167 +1,203 @@
 # cURL Filter
 
-[中文文档](README.zh-CN.md) | English
+[简体中文](README.zh-CN.md) | English
 
-A powerful web-based tool for filtering and editing cURL commands with configurable rules. Perfect for cleaning up cURL commands copied from browser developer tools before importing them into external systems.
+A browser-based tool that cleans up cURL commands copied from browser developer tools. Paste the command, run it through configurable rules that strip browser noise, and copy a minimal command you can drop straight into Postman, Apifox, Insomnia, or a Coze plugin configuration.
 
-## 🚀 Live Demo
+**Live demo:** [https://jsrei.github.io/curl-filter/](https://jsrei.github.io/curl-filter/)
 
-Visit: [https://jsrei.github.io/curl-filter/](https://jsrei.github.io/curl-filter/)
+## Why it exists
 
-## 🎯 Problem Solved
+Chrome's "Copy as cURL" includes far more than the request itself:
 
-When you copy a request as cURL from Chrome DevTools (or other browsers), it includes many default headers and parameters that you might not need:
+- Browser identity headers: `User-Agent`, `Accept-Language`, `sec-ch-ua`, `sec-fetch-*`
+- Cache hints that mean nothing outside the browser: `If-None-Match`, `If-Modified-Since`, `Cache-Control`
+- Cookies and tokens that should not be pasted into a shared tool
+- Query parameters left over from tracking or cache busting
 
-- Unnecessary headers like `User-Agent`, `Accept-Language`, `Accept-Encoding`, etc.
-- Browser-specific headers like `sec-ch-ua`, `sec-fetch-*` headers
-- Authentication cookies that shouldn't be shared
-- Redundant query parameters
+Deleting them by hand is slow and easy to get wrong (removing `Authorization` by accident is the common failure). This tool turns "which do I keep" into an editable rule set: paste, filter, copy.
 
-This tool helps you clean up these cURL commands by applying configurable filtering rules.
+## Use cases
 
-## 🔧 Use Cases
+- **API testing** — clean the request before importing into Postman, Apifox, or Insomnia
+- **Coze plugin development** — prepare a clean request for plugin configuration
+- **Documentation** — generate a readable cURL example for API docs
+- **Sharing** — strip cookies and tokens before pasting a command into a chat or issue
+- **Scripts and CI** — keep cURL commands consistent across a team
 
-- **API Testing Tools**: Clean cURL commands before importing into Postman, Apifox, Insomnia
-- **Coze Plugin Development**: Prepare clean API requests for plugin configuration
-- **Documentation**: Generate clean cURL examples for API documentation
-- **Security**: Remove sensitive headers and cookies from shared cURL commands
-- **Automation**: Standardize cURL commands for scripts and CI/CD pipelines
+## Features
 
-## ✨ Features
+- **Configurable rules** — each rule picks a target, an action, a match mode, and a priority
+- **Four targets** — request headers, URL query parameters, form data, JSON body fields
+- **Five match modes** — exact, contains, starts_with, ends_with, regex
+- **Live preview** — toggle rules and compare the original and filtered result side by side
+- **Auto-filter** — input is filtered automatically 800 ms after you stop typing
+- **Rule templates** — five built-in templates: auth only, debug cleanup, API testing, minimal, keep all
+- **History** — every manual filter is stored with favorites, tags, search, and statistics
+- **Export / import** — move rules between browsers or machines as JSON
+- **Rule editor and validation** — inline errors and warnings before a rule can be saved
+- **Chinese and English UI** — switch languages from the header
+- **Responsive layout** — works on desktop and mobile
+- **Everything stays local** — no server, no account, no network calls with your data
 
-- **Smart Filtering**: Remove unwanted headers, query parameters, and form data
-- **Configurable Rules**: Create custom filtering rules with regex patterns
-- **Real-time Preview**: See filtering results as you type
-- **Input Validation**: Smart detection and validation of cURL commands
-- **Quick Start**: One-click example to get started immediately
-- **Keyboard Shortcuts**: Efficient workflow with keyboard shortcuts
-- **History Management**: Keep track of your filtering history
-- **Export/Import**: Save and share your filtering rules
-- **Rule Templates**: Pre-built templates for common use cases
-- **Multi-language Support**: Available in English and Chinese
-- **Responsive Design**: Works on desktop and mobile devices
+## Usage
 
-## 🛠️ Installation
+### Quick start
 
-### Prerequisites
+1. Open the [live demo](https://jsrei.github.io/curl-filter/) or run it locally.
+2. Click **Rule Management** (`Ctrl+M`), then **Apply Template**, and pick a template.
+3. Paste a cURL command from DevTools into the input box.
+4. Press `Ctrl+Enter` or click **Apply Filter Rules**.
+5. Copy the result.
 
-- Node.js 18+
-- npm or yarn
+The filter button stays disabled until at least one rule is enabled. That is intentional: without rules there is nothing to filter. The **Use Example** button loads a sample command if you just want to see it work.
 
-### Local Development
+### Keyboard shortcuts
 
-1. Clone the repository:
-```bash
-git clone https://github.com/JSREI/curl-filter.git
-cd curl-filter
-```
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+Enter` | Apply filter rules |
+| `Ctrl+K` | Clear input and output |
+| `Ctrl+M` | Open rule management |
 
-2. Install dependencies:
-```bash
-npm install
-```
+### Rule model
 
-3. Start the development server:
-```bash
-npm run dev
-# or use the provided script
-./start.sh
-```
+A rule is a four-tuple:
 
-4. Open your browser and visit `http://localhost:25519`
+| Field | Values | Meaning |
+| --- | --- | --- |
+| `target` | `headers`, `query_params`, `form_data`, `json_body` | Which part of the request the rule touches |
+| `action` | `delete` | Remove matching items |
+| | `delete_all` | Clear the whole target, ignoring the match value |
+| | `keep` | Keep matching items (see note below) |
+| | `keep_all` | Leave the whole target untouched |
+| `matchMode` | `exact`, `contains`, `starts_with`, `ends_with`, `regex` | How the match value is compared |
+| `priority` | 0–100 | Higher runs first within the same target |
 
-### Build for Production
+Three behaviors worth knowing before writing rules:
 
-```bash
-npm run build
-```
+- **Header names are lowercased during parsing**, so an `exact` rule must use lowercase (`content-type`, not `Content-Type`).
+- **`exact` is case-sensitive**; the other match modes are case-insensitive.
+- **`keep` alone does not remove anything.** It only writes matching items back. To "keep only a few headers", add a `delete_all` rule for that target first, then `keep` rules for the ones you want. All five built-in templates follow this pattern.
 
-The built files will be in the `dist` directory.
-
-## 📖 Usage
-
-### Quick Start
-
-1. **Try the Example**: Click "Use Example" to load a sample cURL command
-2. **Configure Rules**: Click "Rule Management" (Ctrl+M) to set up filtering rules
-3. **Apply Filters**: Click "Apply Filter Rules" (Ctrl+Enter) to process your cURL command
-4. **Copy Result**: Use the copy button to copy the cleaned cURL command
-
-### Detailed Steps
-
-1. **Paste cURL Command**: Copy a cURL command from your browser's developer tools and paste it into the input field. The tool will automatically validate your input.
-
-2. **Configure Rules**: Click "Rule Management" to set up filtering rules:
-   - Remove specific headers (e.g., `User-Agent`, `Accept-Language`)
-   - Filter query parameters
-   - Clean form data
-   - Remove JSON body fields
-   - Use pre-built templates for common scenarios
-
-3. **Apply Filters**: Click "Apply Filter Rules" to process your cURL command. You can also use Ctrl+Enter for quick processing.
-
-4. **Copy Result**: Use the copy button to copy the cleaned cURL command.
-
-### Keyboard Shortcuts
-
-- **Ctrl+Enter**: Apply filter rules
-- **Ctrl+K**: Clear input
-- **Ctrl+M**: Open rule management
+Only one `delete_all` / `keep_all` rule takes effect per target: the engine runs the highest-priority global rule for that target and ignores the rest, before the `delete` / `keep` rules run.
 
 ### Example
 
-**Before filtering:**
+Input copied from DevTools:
+
 ```bash
 curl 'https://api.example.com/users?page=1' \
   -H 'accept: application/json' \
-  -H 'accept-language: en-US,en;q=0.9,zh-CN;q=0.8' \
+  -H 'accept-language: en-US,en;q=0.9' \
   -H 'cache-control: no-cache' \
   -H 'sec-ch-ua: "Chrome";v="120"' \
   -H 'sec-fetch-dest: empty' \
-  -H 'user-agent: Mozilla/5.0...'
+  -H 'user-agent: Mozilla/5.0 ...'
 ```
 
-**After filtering:**
+After applying the **Debug Cleanup** template:
+
 ```bash
 curl 'https://api.example.com/users?page=1' \
   -H 'accept: application/json' \
   -H 'cache-control: no-cache'
 ```
 
-## 🔧 Configuration
+## Local development
 
-The tool supports various filtering rules:
+Requirements: Node.js 18 or newer (20 recommended) and npm.
 
-- **Header Filters**: Remove or modify HTTP headers
-- **Query Parameter Filters**: Clean URL parameters
-- **Form Data Filters**: Filter form fields
-- **JSON Body Filters**: Remove JSON properties
-- **Custom Patterns**: Use regex for advanced filtering
+```bash
+git clone https://github.com/JSREI/curl-filter.git
+cd curl-filter
 
-## 🤝 Contributing
+# Use --ignore-scripts: the `prepare` script runs type-check, lint, and tests,
+# which keeps `npm install` from being a plain dependency install.
+npm install --ignore-scripts
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+npm run dev
+```
 
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+Open **http://localhost:25521/curl-filter/**. Both parts matter:
 
-## 📄 License
+- `package.json` passes `--port 25521`, which overrides the `25519` in `vite.config.ts`.
+- `vite.config.ts` sets `base: '/curl-filter/'` so the site works under the GitHub Pages subpath. The trailing prefix is required locally too.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+`./start.sh` is a convenience wrapper around `npm run dev` that frees the port and writes `server.log`.
 
-## 🙏 Acknowledgments
+### Scripts
 
-- Built with React, TypeScript, and Vite
-- UI components from Material-UI
-- Deployed on GitHub Pages
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Vite dev server with hot reload, port 25521 |
+| `npm run build` | Type-check the project and build to `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run type-check` | `tsc -b` across the project references |
+| `npm run lint` | ESLint over source and tests |
+| `npm run test:run` | Vitest, 52 unit tests, single run |
+| `npm run test` | Vitest in watch mode |
+| `npm run test:coverage` | Vitest with coverage |
 
-## 📞 Support
+Playwright end-to-end tests live in `tests/e2e` and run through `tests/playwright.config.ts`. They are excluded from Vitest, which only collects `src/**/*.test.{ts,tsx}`.
 
-If you have any questions or need help, please:
+### Deployment
 
-1. Check the [Issues](https://github.com/JSREI/curl-filter/issues) page
-2. Create a new issue if your problem isn't already reported
-3. Provide detailed information about your use case
+GitHub Pages, deployed on every push to `main` by `.github/workflows/deploy.yml`:
+
+1. `npm ci --ignore-scripts`
+2. `npm run type-check`
+3. `npm run lint`
+4. `npm run test:run`
+5. `npm run build`
+6. Upload `dist/` and deploy
+
+Because `base` is `/curl-filter/`, the build is only correct at a path of that shape. If you fork under a different repository name, change `base` in `vite.config.ts` to match.
+
+## Architecture
+
+```
+src/
+├── components/
+│   ├── CurlFilter.tsx          # Main screen: state, debounce, shortcuts, output rebuild
+│   ├── HistoryManager/         # History list, search, favorites, tags, statistics
+│   └── RuleManager/            # Rule CRUD, editor, list, templates, effect preview
+├── utils/
+│   ├── curlParser.ts           # cURL text → ParsedCurl
+│   ├── filterEngine.ts         # Rules applied to a FilterContext → FilterResult
+│   ├── ruleValidation.ts       # Field validation and timestamps
+│   ├── ruleStorage.ts          # Facade over IndexedDB storage
+│   ├── ruleTemplates.ts        # Five built-in templates
+│   ├── indexedDBStorage.ts     # CurlFilterDB: config, rules, history, backups
+│   └── storageMigration.ts     # Legacy localStorage → IndexedDB migration
+├── types/filterRules.ts        # All rule, context, result, and history types
+├── i18n/                       # English and Chinese strings
+└── test/setup.ts               # Vitest setup
+```
+
+Data flow for one filter:
+
+1. `parseCurl(text)` produces a structured `ParsedCurl` (URL, method, headers, query params, form data, JSON body).
+2. `FilterEngine.applyFilters(context)` applies enabled rules, grouped by target and sorted by priority, and returns a `FilterResult` with `appliedRules` and `warnings`.
+3. The main component rebuilds a cURL string from the filtered result and adds a history entry.
+
+Rules and history live in browser IndexedDB (`CurlFilterDB`, four object stores). Nothing is sent to a server.
+
+## Known limitations
+
+- The parser recognizes `-X` / `--request`, `-H` / `--header`, `-d` / `--data` / `--data-raw`, and a plain URL. Other flags such as `-b`, `-F`, and `--compressed` are not handled and are dropped when the command is rebuilt.
+- Filtering works on the top level of a JSON body. Nested objects are not traversed by rules.
+- Data is per browser. Clearing site data removes rules and history; use export/import to move them.
+- The production bundle is one chunk of roughly 666 kB; no code splitting yet.
+
+## Contributing
+
+Issues and pull requests are welcome. Run `npm run type-check`, `npm run lint`, and `npm run test:run` before opening a PR; the deploy workflow runs the same three checks.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
+
+## Acknowledgments
+
+Built with React 19, TypeScript, Vite, and Material UI. Internationalization by i18next. Deployed on GitHub Pages.

@@ -7,5 +7,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // tests/e2e 是 Playwright 用例，由 playwright.config.ts 运行；不能让 vitest 收集它们
+    include: ['src/**/*.test.{ts,tsx}'],
+    exclude: ['tests/**', 'node_modules/**', 'dist/**'],
   },
 })

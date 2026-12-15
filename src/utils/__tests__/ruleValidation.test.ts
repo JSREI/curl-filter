@@ -161,13 +161,13 @@ describe('ruleValidation', () => {
     })
 
     it('should return empty array for unknown fields', () => {
-      expect(validateRuleField('unknownField' as any, 'value')).toEqual([])
+      expect(validateRuleField('unknownField' as keyof FilterRule, 'value')).toEqual([])
     })
 
     it('should handle edge cases', () => {
       // Test with null/undefined values
-      expect(validateRuleField('name', null as any)).toContain('规则名称不能为空')
-      expect(validateRuleField('name', undefined as any)).toContain('规则名称不能为空')
+      expect(validateRuleField('name', null as unknown)).toContain('规则名称不能为空')
+      expect(validateRuleField('name', undefined as unknown)).toContain('规则名称不能为空')
       
       // Test with whitespace-only name
       expect(validateRuleField('name', '   ')).toContain('规则名称不能为空')

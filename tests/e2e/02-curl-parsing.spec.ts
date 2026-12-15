@@ -13,7 +13,7 @@ test.describe('cURL输入和解析测试', () => {
   });
 
   test.describe('标准cURL命令解析', () => {
-    test('应该正确解析简单GET请求', async ({ page }) => {
+    test('应该正确解析简单GET请求', async () => {
       const curlCommand = STANDARD_CURL_COMMANDS.simpleGet;
       
       // 输入cURL命令
@@ -28,7 +28,7 @@ test.describe('cURL输入和解析测试', () => {
       expect(result.output).toContain('curl');
     });
 
-    test('应该正确解析带请求头的GET请求', async ({ page }) => {
+    test('应该正确解析带请求头的GET请求', async () => {
       const curlCommand = STANDARD_CURL_COMMANDS.getWithHeaders;
       
       // 输入cURL命令
@@ -46,7 +46,7 @@ test.describe('cURL输入和解析测试', () => {
       expect(result.output).toContain('authorization: Bearer token123');
     });
 
-    test('应该正确解析POST请求with JSON', async ({ page }) => {
+    test('应该正确解析POST请求with JSON', async () => {
       const curlCommand = STANDARD_CURL_COMMANDS.postWithJson;
       
       // 输入cURL命令
@@ -63,7 +63,7 @@ test.describe('cURL输入和解析测试', () => {
       expect(result.output).toContain('john@example.com');
     });
 
-    test('应该正确解析POST请求with表单数据', async ({ page }) => {
+    test('应该正确解析POST请求with表单数据', async () => {
       const curlCommand = STANDARD_CURL_COMMANDS.postWithForm;
       
       // 输入cURL命令
@@ -80,7 +80,7 @@ test.describe('cURL输入和解析测试', () => {
       expect(result.output).toContain('password=secret123');
     });
 
-    test('应该正确解析复杂的Chrome复制的请求', async ({ page }) => {
+    test('应该正确解析复杂的Chrome复制的请求', async () => {
       const curlCommand = STANDARD_CURL_COMMANDS.chromeComplex;
       
       // 输入cURL命令
@@ -103,7 +103,7 @@ test.describe('cURL输入和解析测试', () => {
   });
 
   test.describe('边界条件处理', () => {
-    test('应该处理空输入', async ({ page }) => {
+    test('应该处理空输入', async () => {
       const curlCommand = BOUNDARY_TEST_DATA.empty;
       
       // 输入空内容
@@ -118,7 +118,7 @@ test.describe('cURL输入和解析测试', () => {
       expect(errorMessage).toContain('输入');
     });
 
-    test('应该处理只有空格的输入', async ({ page }) => {
+    test('应该处理只有空格的输入', async () => {
       const curlCommand = BOUNDARY_TEST_DATA.whitespace;
       
       // 输入只有空格的内容
@@ -150,7 +150,7 @@ test.describe('cURL输入和解析测试', () => {
       expect(isValid).toBe(false);
     });
 
-    test('应该处理没有URL的cURL命令', async ({ page }) => {
+    test('应该处理没有URL的cURL命令', async () => {
       const curlCommand = BOUNDARY_TEST_DATA.noUrl;
       
       // 输入没有URL的cURL命令
@@ -165,7 +165,7 @@ test.describe('cURL输入和解析测试', () => {
       expect(errorMessage).toContain('URL');
     });
 
-    test('应该处理超长URL', async ({ page }) => {
+    test('应该处理超长URL', async () => {
       const curlCommand = BOUNDARY_TEST_DATA.longUrl;
       
       // 输入超长URL的cURL命令
@@ -179,7 +179,7 @@ test.describe('cURL输入和解析测试', () => {
       expect(result.output).toContain('curl');
     });
 
-    test('应该处理包含特殊字符的命令', async ({ page }) => {
+    test('应该处理包含特殊字符的命令', async () => {
       const curlCommand = BOUNDARY_TEST_DATA.specialChars;
       
       // 输入包含特殊字符的cURL命令
@@ -194,7 +194,7 @@ test.describe('cURL输入和解析测试', () => {
       expect(result.output).toContain('symbols');
     });
 
-    test('应该处理多行格式的cURL命令', async ({ page }) => {
+    test('应该处理多行格式的cURL命令', async () => {
       const curlCommand = BOUNDARY_TEST_DATA.multiline;
       
       // 输入多行格式的cURL命令
@@ -209,7 +209,7 @@ test.describe('cURL输入和解析测试', () => {
       expect(result.output).toContain('John Doe');
     });
 
-    test('应该处理包含转义字符的命令', async ({ page }) => {
+    test('应该处理包含转义字符的命令', async () => {
       const curlCommand = BOUNDARY_TEST_DATA.withEscapes;
       
       // 输入包含转义字符的cURL命令
@@ -231,7 +231,7 @@ test.describe('cURL输入和解析测试', () => {
       await curlFilterPage.inputCurlCommand('wget https://example.com');
       await page.waitForTimeout(500);
       
-      let validationMessage = await curlFilterPage.getInputValidationMessage();
+      const validationMessage = await curlFilterPage.getInputValidationMessage();
       expect(validationMessage).toContain('curl');
       
       // 修正为有效的cURL命令
@@ -268,7 +268,7 @@ test.describe('cURL输入和解析测试', () => {
   });
 
   test.describe('大文本处理', () => {
-    test('应该处理包含大量请求头的命令', async ({ page }) => {
+    test('应该处理包含大量请求头的命令', async () => {
       // 生成包含大量请求头的cURL命令
       let curlCommand = 'curl https://api.example.com/test';
       for (let i = 0; i < 50; i++) {
@@ -286,7 +286,7 @@ test.describe('cURL输入和解析测试', () => {
       expect(result.output).toContain('https://api.example.com/test');
     });
 
-    test('应该处理包含大JSON数据的命令', async ({ page }) => {
+    test('应该处理包含大JSON数据的命令', async () => {
       // 生成包含大JSON数据的cURL命令
       const largeData = JSON.stringify({
         items: Array.from({ length: 100 }, (_, i) => ({
@@ -311,7 +311,7 @@ test.describe('cURL输入和解析测试', () => {
   });
 
   test.describe('随机测试', () => {
-    test('应该处理随机生成的cURL命令', async ({ page }) => {
+    test('应该处理随机生成的cURL命令', async () => {
       // 生成5个随机cURL命令进行测试
       for (let i = 0; i < 5; i++) {
         const randomCurl = TestDataGenerator.randomCurlCommand();
@@ -333,7 +333,7 @@ test.describe('cURL输入和解析测试', () => {
   });
 
   test.describe('性能测试', () => {
-    test('应该在合理时间内处理复杂命令', async ({ page }) => {
+    test('应该在合理时间内处理复杂命令', async () => {
       const complexCurl = STANDARD_CURL_COMMANDS.chromeComplex;
       
       // 记录开始时间
@@ -355,13 +355,13 @@ test.describe('cURL输入和解析测试', () => {
   });
 
   test.describe('错误恢复', () => {
-    test('应该能从解析错误中恢复', async ({ page }) => {
+    test('应该能从解析错误中恢复', async () => {
       // 先输入无效命令
       await curlFilterPage.inputCurlCommand('invalid command');
       await curlFilterPage.applyFilter();
       
       // 检查错误消息
-      let errorMessage = await curlFilterPage.getErrorMessage();
+      const errorMessage = await curlFilterPage.getErrorMessage();
       expect(errorMessage).toBeTruthy();
       
       // 输入有效命令

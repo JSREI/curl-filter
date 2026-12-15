@@ -35,7 +35,12 @@ jobs:
           cache: 'npm'
           
       - name: 安装依赖
-        run: npm ci
+        # 跳过 prepare 钩子：依赖安装不应同时跑 lint/test，
+        # 检查在下面独立的步骤里执行，失败时能明确指出是哪一环
+        run: npm ci --ignore-scripts
+
+      - name: 类型检查
+        run: npm run type-check
 
       - name: 运行代码检查
         run: npm run lint

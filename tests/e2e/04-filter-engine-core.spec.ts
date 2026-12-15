@@ -16,7 +16,7 @@ test.describe('过滤引擎核心功能测试', () => {
   });
 
   test.describe('过滤动作测试', () => {
-    test('DELETE动作应该删除匹配的请求头', async ({ page }) => {
+    test('DELETE动作应该删除匹配的请求头', async () => {
       // 创建删除User-Agent的规则
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -44,7 +44,7 @@ test.describe('过滤引擎核心功能测试', () => {
       expect(result.output).toContain('authorization');
     });
 
-    test('KEEP动作应该保留匹配的请求头', async ({ page }) => {
+    test('KEEP动作应该保留匹配的请求头', async () => {
       // 创建保留认证头的规则
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -71,7 +71,7 @@ test.describe('过滤引擎核心功能测试', () => {
       expect(result.output).toContain('authorization');
     });
 
-    test('DELETE_ALL动作应该删除所有目标项', async ({ page }) => {
+    test('DELETE_ALL动作应该删除所有目标项', async () => {
       // 创建删除所有查询参数的规则
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
@@ -103,7 +103,7 @@ test.describe('过滤引擎核心功能测试', () => {
   });
 
   test.describe('匹配模式测试', () => {
-    test('EXACT模式应该精确匹配', async ({ page }) => {
+    test('EXACT模式应该精确匹配', async () => {
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
       await ruleManagerPage.addNewRule();
@@ -130,7 +130,7 @@ test.describe('过滤引擎核心功能测试', () => {
       expect(result.output).toContain('x-user-agent: test'); // 不应该被删除
     });
 
-    test('CONTAINS模式应该包含匹配', async ({ page }) => {
+    test('CONTAINS模式应该包含匹配', async () => {
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
       await ruleManagerPage.addNewRule();
@@ -158,7 +158,7 @@ test.describe('过滤引擎核心功能测试', () => {
       expect(result.output).toContain('content-type'); // 不包含'user'，应该保留
     });
 
-    test('STARTS_WITH模式应该前缀匹配', async ({ page }) => {
+    test('STARTS_WITH模式应该前缀匹配', async () => {
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
       await ruleManagerPage.addNewRule();
@@ -186,7 +186,7 @@ test.describe('过滤引擎核心功能测试', () => {
       expect(result.output).toContain('accept'); // 不以'sec-'开头，应该保留
     });
 
-    test('REGEX模式应该正则匹配', async ({ page }) => {
+    test('REGEX模式应该正则匹配', async () => {
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
       await ruleManagerPage.addNewRule();
@@ -216,7 +216,7 @@ test.describe('过滤引擎核心功能测试', () => {
   });
 
   test.describe('目标类型测试', () => {
-    test('应该正确处理HEADERS目标', async ({ page }) => {
+    test('应该正确处理HEADERS目标', async () => {
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
       await ruleManagerPage.addNewRule();
@@ -241,7 +241,7 @@ test.describe('过滤引擎核心功能测试', () => {
       expect(result.output).not.toContain('user-agent');
     });
 
-    test('应该正确处理QUERY_PARAMS目标', async ({ page }) => {
+    test('应该正确处理QUERY_PARAMS目标', async () => {
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
       await ruleManagerPage.addNewRule();
@@ -268,7 +268,7 @@ test.describe('过滤引擎核心功能测试', () => {
       expect(result.output).toContain('limit=10'); // 应该保留
     });
 
-    test('应该正确处理FORM_DATA目标', async ({ page }) => {
+    test('应该正确处理FORM_DATA目标', async () => {
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
       await ruleManagerPage.addNewRule();
@@ -296,7 +296,7 @@ test.describe('过滤引擎核心功能测试', () => {
   });
 
   test.describe('优先级处理测试', () => {
-    test('应该按优先级顺序执行规则', async ({ page }) => {
+    test('应该按优先级顺序执行规则', async () => {
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
       
@@ -340,7 +340,7 @@ test.describe('过滤引擎核心功能测试', () => {
   });
 
   test.describe('复杂规则组合测试', () => {
-    test('应该正确处理多个规则的组合', async ({ page }) => {
+    test('应该正确处理多个规则的组合', async () => {
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
       
@@ -402,7 +402,7 @@ test.describe('过滤引擎核心功能测试', () => {
   });
 
   test.describe('性能测试', () => {
-    test('应该在合理时间内处理大量规则', async ({ page }) => {
+    test('应该在合理时间内处理大量规则', async () => {
       await curlFilterPage.openRuleManager();
       await ruleManagerPage.waitForLoad();
       
@@ -441,7 +441,7 @@ test.describe('过滤引擎核心功能测试', () => {
   test.afterEach(async ({ page }) => {
     try {
       await curlFilterPage.closeCurrentDialog();
-    } catch (e) {
+    } catch {
       // 忽略关闭错误
     }
     

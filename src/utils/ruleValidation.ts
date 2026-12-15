@@ -95,7 +95,7 @@ export function validateRule(rule: Partial<FilterRule>): RuleValidationResult {
  */
 export function validateRuleField(
   field: keyof FilterRule,
-  value: any,
+  value: unknown,
   rule?: Partial<FilterRule>
 ): string[] {
   const errors: string[] = [];
@@ -107,10 +107,11 @@ export function validateRuleField(
       }
       break;
 
-    case 'matchValue':
+    case 'matchValue': {
+      const text = typeof value === 'string' ? value : '';
       if (rule?.action) {
         const needsMatchValue = rule.action === FilterAction.DELETE || rule.action === FilterAction.KEEP;
-        const hasMatchValue = value && value.trim() !== '';
+        const hasMatchValue = text.trim() !== '';
 
         if (needsMatchValue && !hasMatchValue) {
           errors.push('该动作类型需要指定匹配值');
@@ -118,14 +119,15 @@ export function validateRuleField(
       }
 
       // 验证正则表达式
-      if (rule?.matchMode === MatchMode.REGEX && value) {
+      if (rule?.matchMode === MatchMode.REGEX && text) {
         try {
-          new RegExp(value);
-        } catch (e) {
+          new RegExp(text);
+        } catch {
           errors.push('正则表达式格式无效');
         }
       }
       break;
+    }
 
     case 'priority':
       if (typeof value === 'number' && !isValidPriority(value)) {

@@ -19,7 +19,7 @@ describe('IndexedDBStorageManager - Rule Deletion Fix', () => {
     // After fix: clear() + put() ensures DB matches the provided rules exactly
 
     // Simulate the fix behavior
-    const simulateOldBehavior = (existingRules: any[], newRules: any[]) => {
+    const simulateOldBehavior = (existingRules: { id: string }[], newRules: { id: string }[]) => {
       // Old behavior: just put new rules, don't remove old ones
       const result = [...existingRules]
       newRules.forEach(rule => {
@@ -33,7 +33,7 @@ describe('IndexedDBStorageManager - Rule Deletion Fix', () => {
       return result
     }
 
-    const simulateNewBehavior = (_existingRules: any[], newRules: any[]) => {
+    const simulateNewBehavior = (_existingRules: { id: string }[], newRules: { id: string }[]) => {
       // New behavior: clear all, then add new rules
       return [...newRules]
     }

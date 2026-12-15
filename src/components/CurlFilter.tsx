@@ -335,9 +335,9 @@ const CurlFilter: React.FC = () => {
     setSuccess('');
   }, []);
 
-  const handleOpenRuleManager = () => {
+  const handleOpenRuleManager = useCallback(() => {
     setIsRuleManagerOpen(true);
-  };
+  }, []);
 
   const handleOpenPreview = () => {
     if (inputCurl.trim()) {

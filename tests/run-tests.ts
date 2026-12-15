@@ -9,6 +9,27 @@ import * as path from 'path';
  * 执行所有Playwright测试并生成报告
  */
 
+/**
+ * Playwright JSON 报告的精简类型（只覆盖本脚本读取的字段）
+ */
+interface PlaywrightJsonReport {
+  suites?: PlaywrightSuite[];
+}
+
+interface PlaywrightSuite {
+  specs?: PlaywrightSpec[];
+}
+
+interface PlaywrightSpec {
+  tests?: PlaywrightTestCase[];
+}
+
+interface PlaywrightTestCase {
+  title: string;
+  status: string;
+  error?: { message: string };
+}
+
 interface TestResult {
   testFile: string;
   passed: number;
@@ -91,10 +112,11 @@ class TestRunner {
       const jsonResult = JSON.parse(output);
       result = this.parseTestResult(testFile, jsonResult);
       
-    } catch (error: any) {
-      console.error(`❌ 测试文件 ${testFile} 执行失败:`, error.message);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      console.error(`❌ 测试文件 ${testFile} 执行失败:`, message);
       result.failed = 1;
-      result.errors.push(error.message);
+      result.errors.push(message);
     }
 
     result.duration = Date.now() - startTime;
@@ -104,7 +126,7 @@ class TestRunner {
     this.printTestResult(result);
   }
 
-  private parseTestResult(testFile: string, jsonResult: any): TestResult {
+  private parseTestResult(testFile: string, jsonResult: PlaywrightJsonReport): TestResult {
     const result: TestResult = {
       testFile,
       passed: 0,
@@ -115,9 +137,9 @@ class TestRunner {
     };
 
     if (jsonResult.suites) {
-      jsonResult.suites.forEach((suite: any) => {
-        suite.specs?.forEach((spec: any) => {
-          spec.tests?.forEach((test: any) => {
+      jsonResult.suites.forEach((suite: PlaywrightSuite) => {
+        suite.specs?.forEach((spec: PlaywrightSpec) => {
+          spec.tests?.forEach((test: PlaywrightTestCase) => {
             switch (test.status) {
               case 'passed':
                 result.passed++;
