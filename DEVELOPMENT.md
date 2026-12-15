@@ -16,6 +16,7 @@ src/
 │   └── RuleManager/     # Rule management components
 ├── utils/               # Utility functions
 │   ├── curlParser.ts    # cURL command parsing
+│   ├── curlBuilder.ts   # Rebuild a cURL command from filtered data
 │   ├── filterEngine.ts  # Rule filtering engine
 │   ├── ruleValidation.ts # Rule validation
 │   ├── ruleStorage.ts   # Rule persistence
@@ -116,15 +117,18 @@ src/
 ### Running Tests
 
 ```bash
-# Run all tests
+# Run all unit tests (Vitest only collects src/**/*.test.ts(x))
 npm run test:run
 
-# Run tests with coverage
-npm run test:run -- --coverage
+# Run with coverage
+npm run test:coverage
 
-# Run specific test file
+# Run a single file
 npm run test:run src/utils/__tests__/curlParser.test.ts
 ```
+
+The Playwright end-to-end specs under `tests/e2e` use their own config
+(`tests/playwright.config.ts`) and are intentionally excluded from Vitest.
 
 ## 🎨 Code Style
 

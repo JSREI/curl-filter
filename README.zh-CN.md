@@ -135,7 +135,7 @@ npm run dev
 | `npm run preview` | 本地预览生产构建 |
 | `npm run type-check` | 按项目引用执行 `tsc -b` |
 | `npm run lint` | 对源码和测试执行 ESLint |
-| `npm run test:run` | Vitest 单次运行，52 个单元测试 |
+| `npm run test:run` | Vitest 单次运行，63 个单元测试 |
 | `npm run test` | Vitest 监听模式 |
 | `npm run test:coverage` | Vitest 带覆盖率 |
 

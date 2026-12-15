@@ -135,7 +135,7 @@ Open **http://localhost:25521/curl-filter/**. Both parts matter:
 | `npm run preview` | Serve the production build locally |
 | `npm run type-check` | `tsc -b` across the project references |
 | `npm run lint` | ESLint over source and tests |
-| `npm run test:run` | Vitest, 52 unit tests, single run |
+| `npm run test:run` | Vitest, 63 unit tests, single run |
 | `npm run test` | Vitest in watch mode |
 | `npm run test:coverage` | Vitest with coverage |
 

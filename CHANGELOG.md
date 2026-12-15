@@ -7,8 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- UI rebuilt on Ant Design 6 (was Material UI); MUI and Emotion dependencies removed
+- Main screen is now a two-pane editor: paste on the left, clean command on the right
+- Rule management uses a sortable table with a dropdown actions menu; priority is a bar
+- Template picker browses by category with a detail panel; applying replaces all rules
+- History has three views (records, search, statistics) with modal details and editing
+- All strings rewritten in both English and Chinese; language switch is a segmented control
+- `npm run type-check` now runs `tsc -b` and actually checks the project (was `tsc --noEmit` on a reference-only config)
+- CI installs with `npm ci --ignore-scripts` and runs type-check as its own step
+
 ### Added
-- Comprehensive test suite with 52+ test cases
+- `src/utils/curlBuilder.ts` with unit tests for rebuilding cURL commands
+- Project guide page at `docs/curl-filter-guide.html`
+- `server-url.txt` declaring the live GitHub Pages URL
+
+### Fixed
+- Query parameters were appended twice when rebuilding the command
+- `delete_all` rules emptying a JSON body or query params fell back to the original data on output
+- Chrome's `-b` cookie flag was dropped by the parser; unsupported flags are now documented
+- Auto-filter wrote a history entry and showed a toast on every pause while typing
+- Reopening the rule dialog triggered a redundant re-filter
+- Rules could not be permanently deleted (the `clear()` + `put()` save path)
+- Manually split Rollup chunks made the production build render a blank page
+- Vitest collected the Playwright e2e specs, so `npm run test:run` exited non-zero
+- ESLint reported 108 errors across source and tests
+
+### Added (previous work)
+- Comprehensive test suite with 52+ test cases (now 63)
 - Input validation with real-time feedback
 - Quick start example functionality
 - Keyboard shortcuts for common actions (Ctrl+Enter, Ctrl+K, Ctrl+M)

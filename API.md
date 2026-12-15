@@ -212,22 +212,35 @@ interface CurlFilterProps {
 
 ```typescript
 interface RuleManagerProps {
-  open: boolean;                           // Whether dialog is open
-  onClose: () => void;                    // Close handler
-  rules: FilterRule[];                    // Current rules
-  onRulesChange: (rules: FilterRule[]) => void; // Rules change handler
+  onRulesChange?: (rules: FilterRule[]) => void; // Called on load and after every save
 }
 ```
+
+The dialog chrome (title, width, keyboard handling) lives in `CurlFilter`, which renders `RuleManager` inside an Ant Design `Modal`. `RuleManager` itself only owns the rules list, the editor, and the template picker.
 
 ### HistoryManager Component
 
 ```typescript
 interface HistoryManagerProps {
-  open: boolean;                          // Whether dialog is open
-  onClose: () => void;                   // Close handler
-  onSelectEntry?: (entry: HistoryEntry) => void; // Entry selection handler
+  onSelectEntry?: (entry: HistoryEntry) => void; // "Use this command" handler
 }
 ```
+
+`HistoryManager` also renders inside a `Modal` owned by `CurlFilter`; it exposes three views (records, search, statistics) internally.
+
+### curlBuilder
+
+Rebuilds a cURL command from a parsed/filtered object.
+
+```typescript
+import { buildCurlFromParsed, buildUrl, shellQuote } from './utils/curlBuilder';
+
+const command = buildCurlFromParsed({ ...parsed, headers: result.headers, ... });
+```
+
+- `buildUrl(rawUrl, queryParams)` drops the original query string and rebuilds it from `queryParams` only, so parameters are never duplicated.
+- `shellQuote(value)` wraps a value in single quotes and escapes embedded single quotes, so `$` and backticks stay literal.
+- JSON output follows `jsonBody` even when it is an empty object, so a `delete_all` rule is reflected in the result instead of silently falling back to the original `data`.
 
 ## 🌐 Internationalization API
 
