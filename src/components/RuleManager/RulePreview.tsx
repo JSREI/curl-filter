@@ -71,7 +71,7 @@ const RulePreview: React.FC<RulePreviewProps> = ({ curlCommand, rules }) => {
       );
       setError('');
     } catch (err) {
-      setError('解析cURL命令时出错: ' + (err as Error).message);
+      setError(t('messages.parseError', { error: (err as Error).message }));
     }
   }, [curlCommand, rules, t]);
 
