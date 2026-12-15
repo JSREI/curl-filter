@@ -1,30 +1,12 @@
 import React from 'react';
-import {
-  Box,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  IconButton,
-  Switch,
-  Chip,
-  Typography,
-  Tooltip,
-  Menu,
-  MenuItem
-} from '@mui/material';
-import {
-  Edit as EditIcon,
-  Delete as DeleteIcon,
-  MoreVert as MoreVertIcon,
-  DragIndicator as DragIcon
-} from '@mui/icons-material';
-
+import { Table, Tag, Switch, Typography, Tooltip, Button, Space, Dropdown, Empty, Flex } from 'antd';
+import type { MenuProps } from 'antd';
+import { EditOutlined, DeleteOutlined, MoreOutlined } from '@ant-design/icons';
 import type { FilterRule } from '../../types/filterRules';
 import { FilterAction, FilterTarget, MatchMode } from '../../types/filterRules';
+import { useTranslation } from 'react-i18next';
+
+const { Text } = Typography;
 
 interface RuleListProps {
   rules: FilterRule[];
@@ -33,248 +15,170 @@ interface RuleListProps {
   onToggle: (ruleId: string) => void;
 }
 
-const RuleList: React.FC<RuleListProps> = ({
-  rules,
-  onEdit,
-  onDelete,
-  onToggle
-}) => {
-  const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
-  const [selectedRule, setSelectedRule] = React.useState<FilterRule | null>(null);
+/**
+ * 规则表格：一屏能扫完所有规则的关键字段，动作用标签区分、优先级用进度条表示
+ */
+const RuleList: React.FC<RuleListProps> = ({ rules, onEdit, onDelete, onToggle }) => {
+  const { t } = useTranslation();
 
-  const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, rule: FilterRule) => {
-    setAnchorEl(event.currentTarget);
-    setSelectedRule(rule);
-  };
+  const actionLabel = (action: FilterAction) =>
+    ({
+      [FilterAction.DELETE]: t('actions.delete'),
+      [FilterAction.DELETE_ALL]: t('actions.deleteAll'),
+      [FilterAction.KEEP]: t('actions.keep'),
+      [FilterAction.KEEP_ALL]: t('actions.keepAll')
+    })[action];
 
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-    setSelectedRule(null);
-  };
+  const targetLabel = (target: FilterTarget) =>
+    ({
+      [FilterTarget.HEADERS]: t('targets.headers'),
+      [FilterTarget.QUERY_PARAMS]: t('targets.queryParams'),
+      [FilterTarget.FORM_DATA]: t('targets.formData'),
+      [FilterTarget.JSON_BODY]: t('targets.jsonBody')
+    })[target];
 
-  const handleEdit = () => {
-    if (selectedRule) {
-      onEdit(selectedRule);
-    }
-    handleMenuClose();
-  };
+  const matchModeLabel = (mode: MatchMode) =>
+    ({
+      [MatchMode.EXACT]: t('matchModes.exact'),
+      [MatchMode.CONTAINS]: t('matchModes.contains'),
+      [MatchMode.STARTS_WITH]: t('matchModes.startsWith'),
+      [MatchMode.ENDS_WITH]: t('matchModes.endsWith'),
+      [MatchMode.REGEX]: t('matchModes.regex')
+    })[mode];
 
-  const handleDelete = () => {
-    if (selectedRule) {
-      onDelete(selectedRule.id);
-    }
-    handleMenuClose();
-  };
+  const actionColor = (action: FilterAction) =>
+    action === FilterAction.DELETE || action === FilterAction.DELETE_ALL ? 'red' : 'green';
 
-  const getActionDisplayName = (action: FilterAction): string => {
-    const names = {
-      [FilterAction.DELETE]: '删除',
-      [FilterAction.DELETE_ALL]: '删除全部',
-      [FilterAction.KEEP]: '保留',
-      [FilterAction.KEEP_ALL]: '保留全部'
-    };
-    return names[action];
-  };
-
-  const getTargetDisplayName = (target: FilterTarget): string => {
-    const names = {
-      [FilterTarget.HEADERS]: '请求头',
-      [FilterTarget.QUERY_PARAMS]: '查询参数',
-      [FilterTarget.FORM_DATA]: '表单数据',
-      [FilterTarget.JSON_BODY]: 'JSON请求体'
-    };
-    return names[target];
-  };
-
-  const getMatchModeDisplayName = (mode: MatchMode): string => {
-    const names = {
-      [MatchMode.EXACT]: '精确匹配',
-      [MatchMode.CONTAINS]: '包含',
-      [MatchMode.REGEX]: '正则表达式',
-      [MatchMode.STARTS_WITH]: '开头匹配',
-      [MatchMode.ENDS_WITH]: '结尾匹配'
-    };
-    return names[mode];
-  };
-
-  const getActionColor = (action: FilterAction): 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning' => {
-    switch (action) {
-      case FilterAction.DELETE:
-      case FilterAction.DELETE_ALL:
-        return 'error';
-      case FilterAction.KEEP:
-      case FilterAction.KEEP_ALL:
-        return 'success';
-      default:
-        return 'default';
-    }
-  };
-
-  const getPriorityColor = (priority: number): string => {
-    if (priority >= 80) return '#f44336'; // 高优先级 - 红色
-    if (priority >= 60) return '#ff9800'; // 中高优先级 - 橙色
-    if (priority >= 40) return '#2196f3'; // 中等优先级 - 蓝色
-    return '#4caf50'; // 低优先级 - 绿色
+  const priorityTone = (priority: number) => {
+    if (priority >= 80) return '#c2413a';
+    if (priority >= 60) return '#c07a1a';
+    if (priority >= 40) return '#2f6f9e';
+    return '#2f9e44';
   };
 
   if (rules.length === 0) {
     return (
-      <Box className="rule-list-empty">
-        <Typography variant="body1" color="text.secondary" align="center">
-          暂无规则，点击"添加规则"开始创建过滤规则
-        </Typography>
-      </Box>
+      <div className="rules-empty">
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('rules.empty')} />
+      </div>
     );
   }
 
-  // 按优先级排序显示
   const sortedRules = [...rules].sort((a, b) => b.priority - a.priority);
 
-  return (
-    <Box className="rule-list">
-      <TableContainer component={Paper} variant="outlined">
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell width="40px"></TableCell>
-              <TableCell width="60px">状态</TableCell>
-              <TableCell>规则名称</TableCell>
-              <TableCell width="80px">动作</TableCell>
-              <TableCell width="100px">目标</TableCell>
-              <TableCell width="100px">匹配模式</TableCell>
-              <TableCell>匹配值</TableCell>
-              <TableCell width="80px">优先级</TableCell>
-              <TableCell width="100px">操作</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {sortedRules.map((rule) => (
-              <TableRow
-                key={rule.id}
-                hover
-                sx={{
-                  opacity: rule.enabled ? 1 : 0.6,
-                  '&:hover': {
-                    backgroundColor: 'action.hover'
-                  }
-                }}
-              >
-                <TableCell>
-                  <DragIcon color="disabled" fontSize="small" />
-                </TableCell>
-                
-                <TableCell>
-                  <Switch
-                    checked={rule.enabled}
-                    onChange={() => onToggle(rule.id)}
-                    size="small"
-                    color="primary"
-                  />
-                </TableCell>
-                
-                <TableCell>
-                  <Box>
-                    <Typography variant="body2" fontWeight="medium">
-                      {rule.name}
-                    </Typography>
-                    {rule.description && (
-                      <Typography variant="caption" color="text.secondary">
-                        {rule.description}
-                      </Typography>
-                    )}
-                  </Box>
-                </TableCell>
-                
-                <TableCell>
-                  <Chip
-                    label={getActionDisplayName(rule.action)}
-                    color={getActionColor(rule.action)}
-                    size="small"
-                    variant="outlined"
-                  />
-                </TableCell>
-                
-                <TableCell>
-                  <Typography variant="body2">
-                    {getTargetDisplayName(rule.target)}
-                  </Typography>
-                </TableCell>
-                
-                <TableCell>
-                  <Typography variant="body2" color="text.secondary">
-                    {getMatchModeDisplayName(rule.matchMode)}
-                  </Typography>
-                </TableCell>
-                
-                <TableCell>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      maxWidth: '150px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    {rule.matchValue || '-'}
-                  </Typography>
-                </TableCell>
-                
-                <TableCell>
-                  <Chip
-                    label={rule.priority}
-                    size="small"
-                    sx={{
-                      backgroundColor: getPriorityColor(rule.priority),
-                      color: 'white',
-                      fontWeight: 'bold'
-                    }}
-                  />
-                </TableCell>
-                
-                <TableCell>
-                  <Box className="rule-actions">
-                    <Tooltip title="编辑规则">
-                      <IconButton
-                        size="small"
-                        onClick={() => onEdit(rule)}
-                      >
-                        <EditIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                    
-                    <Tooltip title="更多操作">
-                      <IconButton
-                        size="small"
-                        onClick={(e) => handleMenuOpen(e, rule)}
-                      >
-                        <MoreVertIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  </Box>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+  const buildMenu = (rule: FilterRule): MenuProps['items'] => [
+    {
+      key: 'edit',
+      icon: <EditOutlined />,
+      label: t('rules.editRule'),
+      onClick: () => onEdit(rule)
+    },
+    {
+      key: 'delete',
+      danger: true,
+      icon: <DeleteOutlined />,
+      label: t('rules.deleteRule'),
+      onClick: () => onDelete(rule.id)
+    }
+  ];
 
-      {/* 操作菜单 */}
-      <Menu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMenuClose}
-      >
-        <MenuItem onClick={handleEdit}>
-          <EditIcon fontSize="small" sx={{ mr: 1 }} />
-          编辑规则
-        </MenuItem>
-        <MenuItem onClick={handleDelete} sx={{ color: 'error.main' }}>
-          <DeleteIcon fontSize="small" sx={{ mr: 1 }} />
-          删除规则
-        </MenuItem>
-      </Menu>
-    </Box>
+  return (
+    <Table<FilterRule>
+      className="rules-table"
+      rowKey="id"
+      size="small"
+      pagination={false}
+      dataSource={sortedRules}
+      rowClassName={(rule) => (rule.enabled ? '' : 'rule-row-disabled')}
+      columns={[
+        {
+          title: t('rules.enabled'),
+          dataIndex: 'enabled',
+          width: 72,
+          render: (enabled: boolean, rule) => (
+            <Switch checked={enabled} size="small" onChange={() => onToggle(rule.id)} />
+          )
+        },
+        {
+          title: t('rules.name'),
+          dataIndex: 'name',
+          render: (_, rule) => (
+            <Flex vertical gap={2}>
+              <Text strong>{rule.name}</Text>
+              {rule.description && <Text type="secondary" className="rule-desc">{rule.description}</Text>}
+            </Flex>
+          )
+        },
+        {
+          title: t('rules.action'),
+          dataIndex: 'action',
+          width: 100,
+          render: (action: FilterAction) => <Tag color={actionColor(action)}>{actionLabel(action)}</Tag>
+        },
+        {
+          title: t('rules.target'),
+          dataIndex: 'target',
+          width: 110,
+          render: (target: FilterTarget) => <Text>{targetLabel(target)}</Text>
+        },
+        {
+          title: t('rules.matchMode'),
+          dataIndex: 'matchMode',
+          width: 100,
+          render: (mode: MatchMode) => <Text type="secondary">{matchModeLabel(mode)}</Text>
+        },
+        {
+          title: t('rules.matchValue'),
+          dataIndex: 'matchValue',
+          render: (value: string) =>
+            value ? (
+              <Tooltip title={value}>
+                <Text code className="match-value">
+                  {value}
+                </Text>
+              </Tooltip>
+            ) : (
+              <Text type="secondary">—</Text>
+            )
+        },
+        {
+          title: t('rules.priorityLabel'),
+          dataIndex: 'priority',
+          width: 120,
+          render: (priority: number) => (
+            <Flex align="center" gap={8}>
+              <div className="priority-track">
+                <div
+                  className="priority-fill"
+                  style={{ width: `${priority}%`, background: priorityTone(priority) }}
+                />
+              </div>
+              <Text className="priority-number">{priority}</Text>
+            </Flex>
+          )
+        },
+        {
+          title: '',
+          key: 'actions',
+          width: 96,
+          render: (_, rule) => (
+            <Space size={0}>
+              <Tooltip title={t('rules.editRule')}>
+                <Button type="text" size="small" icon={<EditOutlined />} onClick={() => onEdit(rule)} />
+              </Tooltip>
+              <Dropdown menu={{ items: buildMenu(rule) }} trigger={['click']}>
+                <Button
+                  type="text"
+                  size="small"
+                  aria-label={t('rules.moreActions')}
+                  icon={<MoreOutlined />}
+                />
+              </Dropdown>
+            </Space>
+          )
+        }
+      ]}
+    />
   );
 };
 

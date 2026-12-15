@@ -1,25 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Box,
-  TextField,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  Slider,
-  Typography,
-  Button,
-  FormControlLabel,
-  Switch,
-  Alert,
-  Divider,
-  Grid
-} from '@mui/material';
-import {
-  Save as SaveIcon,
-  Cancel as CancelIcon
-} from '@mui/icons-material';
-
+import { Alert, Button, Col, Divider, Flex, Form, Input, InputNumber, Row, Select, Switch, Typography } from 'antd';
+import { SaveOutlined } from '@ant-design/icons';
 import type { FilterRule } from '../../types/filterRules';
 import {
   FilterAction,
@@ -28,6 +9,9 @@ import {
   PRIORITY_RANGE
 } from '../../types/filterRules';
 import { validateRule, updateRuleTimestamp } from '../../utils/ruleValidation';
+import { useTranslation } from 'react-i18next';
+
+const { Text } = Typography;
 
 interface RuleEditorProps {
   rule: FilterRule;
@@ -35,285 +19,208 @@ interface RuleEditorProps {
   onCancel: () => void;
 }
 
-const RuleEditor: React.FC<RuleEditorProps> = ({
-  rule,
-  onSave,
-  onCancel
-}) => {
+/**
+ * 规则编辑器：分三块（基本信息 / 过滤设置 / 优先级），每项选择都带一句说明
+ */
+const RuleEditor: React.FC<RuleEditorProps> = ({ rule, onSave, onCancel }) => {
+  const { t } = useTranslation();
   const [editedRule, setEditedRule] = useState<FilterRule>(rule);
-  const [validation, setValidation] = useState(validateRule(rule));
+  const [validation, setValidation] = useState(() => validateRule(rule));
 
-  // 当规则改变时重新验证
   useEffect(() => {
-    const newValidation = validateRule(editedRule);
-    setValidation(newValidation);
+    setValidation(validateRule(editedRule));
   }, [editedRule]);
 
-  const handleFieldChange = (field: keyof FilterRule, value: string | number | boolean) => {
-    setEditedRule(prev => ({
-      ...prev,
-      [field]: value
-    }));
+  const handleFieldChange = <K extends keyof FilterRule>(field: K, value: FilterRule[K]) => {
+    setEditedRule((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSave = () => {
     if (validation.isValid) {
-      const updatedRule = updateRuleTimestamp(editedRule);
-      onSave(updatedRule);
+      onSave(updateRuleTimestamp(editedRule));
     }
   };
 
-  const needsMatchValue = editedRule.action === FilterAction.DELETE || editedRule.action === FilterAction.KEEP;
+  const needsMatchValue =
+    editedRule.action === FilterAction.DELETE || editedRule.action === FilterAction.KEEP;
 
-  const getActionDescription = (action: FilterAction): string => {
-    const descriptions = {
-      [FilterAction.DELETE]: '删除匹配的项目',
-      [FilterAction.DELETE_ALL]: '删除所有项目（忽略匹配值）',
-      [FilterAction.KEEP]: '保留匹配的项目',
-      [FilterAction.KEEP_ALL]: '保留所有项目（忽略匹配值）'
-    };
-    return descriptions[action];
-  };
+  const actionOptions = [
+    { value: FilterAction.DELETE, label: t('actions.delete'), hint: t('ruleEditor.actions.delete') },
+    { value: FilterAction.DELETE_ALL, label: t('actions.deleteAll'), hint: t('ruleEditor.actions.deleteAll') },
+    { value: FilterAction.KEEP, label: t('actions.keep'), hint: t('ruleEditor.actions.keep') },
+    { value: FilterAction.KEEP_ALL, label: t('actions.keepAll'), hint: t('ruleEditor.actions.keepAll') }
+  ];
 
-  const getTargetDescription = (target: FilterTarget): string => {
-    const descriptions = {
-      [FilterTarget.HEADERS]: 'HTTP请求头字段',
-      [FilterTarget.QUERY_PARAMS]: 'URL查询参数',
-      [FilterTarget.FORM_DATA]: '表单数据字段',
-      [FilterTarget.JSON_BODY]: 'JSON请求体字段'
-    };
-    return descriptions[target];
-  };
+  const currentActionHint = actionOptions.find((option) => option.value === editedRule.action)?.hint;
 
-  const getMatchModeDescription = (mode: MatchMode): string => {
-    const descriptions = {
-      [MatchMode.EXACT]: '完全匹配字段名',
-      [MatchMode.CONTAINS]: '字段名包含指定文本',
-      [MatchMode.REGEX]: '使用正则表达式匹配',
-      [MatchMode.STARTS_WITH]: '字段名以指定文本开头',
-      [MatchMode.ENDS_WITH]: '字段名以指定文本结尾'
-    };
-    return descriptions[mode];
-  };
-
-  const getPriorityDescription = (priority: number): string => {
-    if (priority >= 80) return '高优先级 - 最先执行';
-    if (priority >= 60) return '中高优先级';
-    if (priority >= 40) return '中等优先级';
-    return '低优先级 - 最后执行';
+  const getPriorityHint = (priority: number) => {
+    if (priority >= 80) return t('priority.high');
+    if (priority >= 60) return t('priority.midHigh');
+    if (priority >= 40) return t('priority.mid');
+    return t('priority.low');
   };
 
   return (
-    <Box className="rule-editor">
-      {/* 验证错误提示 */}
+    <Flex vertical gap={8} className="rule-editor">
       {validation.errors.length > 0 && (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          <Typography variant="body2">
-            {validation.errors.join(', ')}
-          </Typography>
-        </Alert>
+        <Alert type="error" showIcon message={validation.errors.join('; ')} />
       )}
-
-      {/* 验证警告提示 */}
       {validation.warnings.length > 0 && (
-        <Alert severity="warning" sx={{ mb: 2 }}>
-          <Typography variant="body2">
-            {validation.warnings.join(', ')}
-          </Typography>
-        </Alert>
+        <Alert type="warning" showIcon message={validation.warnings.join('; ')} />
       )}
 
-      <Grid container spacing={3}>
-        {/* 基本信息 */}
-        <Grid size={12}>
-          <Typography variant="h6" gutterBottom>
-            基本信息
-          </Typography>
-        </Grid>
+      <Divider titlePlacement="start" plain>
+        {t('ruleEditor.basicInfo')}
+      </Divider>
 
-        <Grid size={{ xs: 12, sm: 8 }}>
-          <TextField
-            fullWidth
-            label="规则名称"
-            value={editedRule.name}
-            onChange={(e) => handleFieldChange('name', e.target.value)}
-            error={!editedRule.name.trim()}
-            helperText={!editedRule.name.trim() ? '规则名称不能为空' : ''}
-            required
-          />
-        </Grid>
-
-        <Grid size={{ xs: 12, sm: 4 }}>
-          <FormControlLabel
-            control={
+      <Row gutter={16}>
+        <Col xs={24} sm={16}>
+          <Form layout="vertical">
+            <Form.Item
+              label={t('rules.name')}
+              required
+              validateStatus={editedRule.name.trim() ? undefined : 'error'}
+              help={editedRule.name.trim() ? undefined : t('ruleEditor.nameRequired')}
+            >
+              <Input
+                value={editedRule.name}
+                onChange={(event) => handleFieldChange('name', event.target.value)}
+                placeholder={t('rules.name')}
+              />
+            </Form.Item>
+          </Form>
+        </Col>
+        <Col xs={24} sm={8}>
+          <Form layout="vertical">
+            <Form.Item label={t('rules.enabled')}>
               <Switch
                 checked={editedRule.enabled}
-                onChange={(e) => handleFieldChange('enabled', e.target.checked)}
+                onChange={(checked) => handleFieldChange('enabled', checked)}
               />
-            }
-            label="启用规则"
-          />
-        </Grid>
+            </Form.Item>
+          </Form>
+        </Col>
+        <Col span={24}>
+          <Form layout="vertical">
+            <Form.Item label={t('rules.description')} extra={t('ruleEditor.descriptionHint')}>
+              <Input.TextArea
+                rows={2}
+                value={editedRule.description || ''}
+                onChange={(event) => handleFieldChange('description', event.target.value)}
+              />
+            </Form.Item>
+          </Form>
+        </Col>
+      </Row>
 
-        <Grid size={12}>
-          <TextField
-            fullWidth
-            label="规则描述"
-            value={editedRule.description || ''}
-            onChange={(e) => handleFieldChange('description', e.target.value)}
-            multiline
-            rows={2}
-            helperText="可选：描述此规则的用途"
-          />
-        </Grid>
+      <Divider titlePlacement="start" plain>
+        {t('ruleEditor.filterConfig')}
+      </Divider>
 
-        <Grid size={12}>
-          <Divider />
-        </Grid>
+      <Row gutter={16}>
+        <Col xs={24} sm={12}>
+          <Form layout="vertical">
+            <Form.Item label={t('rules.action')} required extra={currentActionHint}>
+              <Select
+                value={editedRule.action}
+                onChange={(value) => handleFieldChange('action', value)}
+                options={actionOptions.map(({ value, label }) => ({ value, label }))}
+              />
+            </Form.Item>
+          </Form>
+        </Col>
 
-        {/* 过滤配置 */}
-        <Grid size={12}>
-          <Typography variant="h6" gutterBottom>
-            过滤配置
-          </Typography>
-        </Grid>
+        <Col xs={24} sm={12}>
+          <Form layout="vertical">
+            <Form.Item label={t('rules.target')} required>
+              <Select
+                value={editedRule.target}
+                onChange={(value) => handleFieldChange('target', value)}
+                options={[
+                  { value: FilterTarget.HEADERS, label: t('targets.headers') },
+                  { value: FilterTarget.QUERY_PARAMS, label: t('targets.queryParams') },
+                  { value: FilterTarget.FORM_DATA, label: t('targets.formData') },
+                  { value: FilterTarget.JSON_BODY, label: t('targets.jsonBody') }
+                ]}
+              />
+            </Form.Item>
+          </Form>
+        </Col>
 
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <FormControl fullWidth required>
-            <InputLabel>过滤动作</InputLabel>
-            <Select
-              value={editedRule.action}
-              onChange={(e) => handleFieldChange('action', e.target.value)}
-              label="过滤动作"
+        <Col xs={24} sm={12}>
+          <Form layout="vertical">
+            <Form.Item label={t('rules.matchMode')} required>
+              <Select
+                value={editedRule.matchMode}
+                onChange={(value) => handleFieldChange('matchMode', value)}
+                options={[
+                  { value: MatchMode.EXACT, label: t('matchModes.exact') },
+                  { value: MatchMode.CONTAINS, label: t('matchModes.contains') },
+                  { value: MatchMode.STARTS_WITH, label: t('matchModes.startsWith') },
+                  { value: MatchMode.ENDS_WITH, label: t('matchModes.endsWith') },
+                  { value: MatchMode.REGEX, label: t('matchModes.regex') }
+                ]}
+              />
+            </Form.Item>
+          </Form>
+        </Col>
+
+        <Col xs={24} sm={12}>
+          <Form layout="vertical">
+            <Form.Item
+              label={t('rules.matchValue')}
+              required={needsMatchValue}
+              validateStatus={needsMatchValue && !editedRule.matchValue.trim() ? 'error' : undefined}
+              help={
+                !needsMatchValue
+                  ? t('ruleEditor.noMatchValueNeeded')
+                  : !editedRule.matchValue.trim()
+                  ? t('ruleEditor.matchValueRequired')
+                  : editedRule.matchMode === MatchMode.REGEX
+                  ? t('ruleEditor.regexHint')
+                  : t('ruleEditor.matchValueHint')
+              }
             >
-              <MenuItem value={FilterAction.DELETE}>删除</MenuItem>
-              <MenuItem value={FilterAction.DELETE_ALL}>删除全部</MenuItem>
-              <MenuItem value={FilterAction.KEEP}>保留</MenuItem>
-              <MenuItem value={FilterAction.KEEP_ALL}>保留全部</MenuItem>
-            </Select>
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
-              {getActionDescription(editedRule.action)}
-            </Typography>
-          </FormControl>
-        </Grid>
+              <Input
+                value={editedRule.matchValue}
+                disabled={!needsMatchValue}
+                onChange={(event) => handleFieldChange('matchValue', event.target.value)}
+                placeholder={
+                  editedRule.matchMode === MatchMode.REGEX ? '^(user-agent|sec-.*)$' : 'user-agent'
+                }
+              />
+            </Form.Item>
+          </Form>
+        </Col>
+      </Row>
 
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <FormControl fullWidth required>
-            <InputLabel>过滤目标</InputLabel>
-            <Select
-              value={editedRule.target}
-              onChange={(e) => handleFieldChange('target', e.target.value)}
-              label="过滤目标"
-            >
-              <MenuItem value={FilterTarget.HEADERS}>请求头</MenuItem>
-              <MenuItem value={FilterTarget.QUERY_PARAMS}>查询参数</MenuItem>
-              <MenuItem value={FilterTarget.FORM_DATA}>表单数据</MenuItem>
-              <MenuItem value={FilterTarget.JSON_BODY}>JSON请求体</MenuItem>
-            </Select>
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
-              {getTargetDescription(editedRule.target)}
-            </Typography>
-          </FormControl>
-        </Grid>
+      <Divider titlePlacement="start" plain>
+        {t('ruleEditor.prioritySetting')}
+      </Divider>
 
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <FormControl fullWidth required>
-            <InputLabel>匹配模式</InputLabel>
-            <Select
-              value={editedRule.matchMode}
-              onChange={(e) => handleFieldChange('matchMode', e.target.value)}
-              label="匹配模式"
-            >
-              <MenuItem value={MatchMode.EXACT}>精确匹配</MenuItem>
-              <MenuItem value={MatchMode.CONTAINS}>包含匹配</MenuItem>
-              <MenuItem value={MatchMode.STARTS_WITH}>开头匹配</MenuItem>
-              <MenuItem value={MatchMode.ENDS_WITH}>结尾匹配</MenuItem>
-              <MenuItem value={MatchMode.REGEX}>正则表达式</MenuItem>
-            </Select>
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
-              {getMatchModeDescription(editedRule.matchMode)}
-            </Typography>
-          </FormControl>
-        </Grid>
+      <Flex align="center" gap={16}>
+        <InputNumber
+          min={PRIORITY_RANGE.MIN}
+          max={PRIORITY_RANGE.MAX}
+          value={editedRule.priority}
+          onChange={(value) => handleFieldChange('priority', value ?? PRIORITY_RANGE.DEFAULT)}
+          style={{ width: 96 }}
+        />
+        <Text type="secondary">{getPriorityHint(editedRule.priority)}</Text>
+      </Flex>
 
-        <Grid size={{ xs: 12, sm: 6 }}>
-          <TextField
-            fullWidth
-            label="匹配值"
-            value={editedRule.matchValue}
-            onChange={(e) => handleFieldChange('matchValue', e.target.value)}
-            disabled={!needsMatchValue}
-            required={needsMatchValue}
-            error={needsMatchValue && !editedRule.matchValue.trim()}
-            helperText={
-              !needsMatchValue
-                ? '当前动作不需要匹配值'
-                : needsMatchValue && !editedRule.matchValue.trim()
-                ? '该动作需要指定匹配值'
-                : editedRule.matchMode === MatchMode.REGEX
-                ? '请输入有效的正则表达式'
-                : '要匹配的字段名或模式'
-            }
-          />
-        </Grid>
-
-        <Grid size={12}>
-          <Divider />
-        </Grid>
-
-        {/* 优先级设置 */}
-        <Grid size={12}>
-          <Typography variant="h6" gutterBottom>
-            优先级设置
-          </Typography>
-        </Grid>
-
-        <Grid size={12}>
-          <Box sx={{ px: 2 }}>
-            <Typography gutterBottom>
-              优先级: {editedRule.priority}
-            </Typography>
-            <Slider
-              value={editedRule.priority}
-              onChange={(_, value) => handleFieldChange('priority', value)}
-              min={PRIORITY_RANGE.MIN}
-              max={PRIORITY_RANGE.MAX}
-              step={1}
-              marks={[
-                { value: 0, label: '0' },
-                { value: 25, label: '25' },
-                { value: 50, label: '50' },
-                { value: 75, label: '75' },
-                { value: 100, label: '100' }
-              ]}
-              valueLabelDisplay="auto"
-            />
-            <Typography variant="caption" color="text.secondary">
-              {getPriorityDescription(editedRule.priority)}
-            </Typography>
-          </Box>
-        </Grid>
-      </Grid>
-
-      {/* 操作按钮 */}
-      <Box className="rule-editor-actions" sx={{ mt: 3, display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
+      <Flex justify="flex-end" gap={8} className="rule-editor-actions">
+        <Button onClick={onCancel}>{t('buttons.cancel')}</Button>
         <Button
-          variant="outlined"
-          startIcon={<CancelIcon />}
-          onClick={onCancel}
-        >
-          取消
-        </Button>
-        <Button
-          variant="contained"
-          startIcon={<SaveIcon />}
+          type="primary"
+          icon={<SaveOutlined />}
           onClick={handleSave}
           disabled={!validation.isValid}
         >
-          保存规则
+          {t('ruleEditor.saveRule')}
         </Button>
-      </Box>
-    </Box>
+      </Flex>
+    </Flex>
   );
 };
 

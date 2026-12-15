@@ -1,32 +1,18 @@
 import React, { useState } from 'react';
+import { Alert, Button, Card, Col, Flex, List, Row, Tabs, Tag, Typography } from 'antd';
 import {
-  Box,
-  Card,
-  CardContent,
-  CardActions,
-  Typography,
-  Button,
-  Chip,
-  Grid,
-  Tabs,
-  Tab,
-  List,
-  ListItem,
-  ListItemText,
-  Divider,
-  Alert
-} from '@mui/material';
-import {
-  Security as SecurityIcon,
-  BugReport as BugReportIcon,
-  Api as ApiIcon,
-  Minimize as MinimizeIcon,
-  Storage as StorageIcon,
-  Check as ApplyIcon
-} from '@mui/icons-material';
-
+  ApiOutlined,
+  BugOutlined,
+  CompressOutlined,
+  DatabaseOutlined,
+  SafetyOutlined,
+  CheckCircleOutlined
+} from '@ant-design/icons';
 import type { RuleTemplate } from '../../types/filterRules';
 import { FilterAction, FilterTarget } from '../../types/filterRules';
+import { useTranslation } from 'react-i18next';
+
+const { Text, Title } = Typography;
 
 interface TemplateSelectorProps {
   templates: RuleTemplate[];
@@ -34,285 +20,162 @@ interface TemplateSelectorProps {
   onCancel: () => void;
 }
 
-interface TabPanelProps {
-  children?: React.ReactNode;
-  index: number;
-  value: number;
-}
-
-function TabPanel(props: TabPanelProps) {
-  const { children, value, index, ...other } = props;
-
-  return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`template-tabpanel-${index}`}
-      aria-labelledby={`template-tab-${index}`}
-      {...other}
-    >
-      {value === index && <Box sx={{ p: 3 }}>{children}</Box>}
-    </div>
-  );
-}
-
-const TemplateSelector: React.FC<TemplateSelectorProps> = ({
-  templates,
-  onApply,
-  onCancel
-}) => {
+/**
+ * 模板选择：左边按分类浏览，右边看选中模板包含哪些规则
+ */
+const TemplateSelector: React.FC<TemplateSelectorProps> = ({ templates, onApply, onCancel }) => {
+  const { t } = useTranslation();
   const [selectedTemplate, setSelectedTemplate] = useState<RuleTemplate | null>(null);
-  const [currentTab, setCurrentTab] = useState(0);
+  const [activeCategory, setActiveCategory] = useState(0);
 
-  // 按分类分组模板
-  const templatesByCategory = templates.reduce((acc, template) => {
-    if (!acc[template.category]) {
-      acc[template.category] = [];
-    }
-    acc[template.category].push(template);
+  const grouped = templates.reduce<Record<string, RuleTemplate[]>>((acc, template) => {
+    (acc[template.category] ??= []).push(template);
     return acc;
-  }, {} as Record<string, RuleTemplate[]>);
+  }, {});
+  const categories = Object.keys(grouped);
 
-  const categories = Object.keys(templatesByCategory);
-
-  const getCategoryIcon = (category: string) => {
+  const categoryIcon = (category: string) => {
     const icons = {
-      security: <SecurityIcon />,
-      development: <BugReportIcon />,
-      testing: <ApiIcon />,
-      optimization: <MinimizeIcon />,
-      utility: <StorageIcon />
-    };
-    return icons[category as keyof typeof icons] || <StorageIcon />;
+      security: <SafetyOutlined />,
+      development: <BugOutlined />,
+      testing: <ApiOutlined />,
+      optimization: <CompressOutlined />,
+      utility: <DatabaseOutlined />
+    } as const;
+    return (icons as Record<string, React.ReactNode>)[category] ?? <DatabaseOutlined />;
   };
 
-  const getCategoryDisplayName = (category: string): string => {
-    const names = {
-      security: '安全相关',
-      development: '开发调试',
-      testing: 'API测试',
-      optimization: '优化精简',
-      utility: '实用工具'
-    };
-    return names[category as keyof typeof names] || category;
-  };
+  const actionLabel = (action: FilterAction) =>
+    ({
+      [FilterAction.DELETE]: t('actions.delete'),
+      [FilterAction.DELETE_ALL]: t('actions.deleteAll'),
+      [FilterAction.KEEP]: t('actions.keep'),
+      [FilterAction.KEEP_ALL]: t('actions.keepAll')
+    })[action];
 
-  const getActionDisplayName = (action: FilterAction): string => {
-    const names = {
-      [FilterAction.DELETE]: '删除',
-      [FilterAction.DELETE_ALL]: '删除全部',
-      [FilterAction.KEEP]: '保留',
-      [FilterAction.KEEP_ALL]: '保留全部'
-    };
-    return names[action];
-  };
+  const targetLabel = (target: FilterTarget) =>
+    ({
+      [FilterTarget.HEADERS]: t('targets.headers'),
+      [FilterTarget.QUERY_PARAMS]: t('targets.queryParams'),
+      [FilterTarget.FORM_DATA]: t('targets.formData'),
+      [FilterTarget.JSON_BODY]: t('targets.jsonBody')
+    })[target];
 
-  const getTargetDisplayName = (target: FilterTarget): string => {
-    const names = {
-      [FilterTarget.HEADERS]: '请求头',
-      [FilterTarget.QUERY_PARAMS]: '查询参数',
-      [FilterTarget.FORM_DATA]: '表单数据',
-      [FilterTarget.JSON_BODY]: 'JSON请求体'
-    };
-    return names[target];
-  };
-
-  const getActionColor = (action: FilterAction): 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning' => {
-    switch (action) {
-      case FilterAction.DELETE:
-      case FilterAction.DELETE_ALL:
-        return 'error';
-      case FilterAction.KEEP:
-      case FilterAction.KEEP_ALL:
-        return 'success';
-      default:
-        return 'default';
-    }
-  };
-
-  const handleApply = () => {
-    if (selectedTemplate) {
-      onApply(selectedTemplate);
-    }
-  };
+  const actionColor = (action: FilterAction) =>
+    action === FilterAction.DELETE || action === FilterAction.DELETE_ALL ? 'red' : 'green';
 
   return (
-    <Box className="template-selector">
-      <Alert severity="info" sx={{ mb: 2 }}>
-        选择一个预设模板来快速配置过滤规则。应用模板将替换当前所有规则。
-      </Alert>
+    <div className="template-selector">
+      <Alert type="info" showIcon className="rules-tip" message={t('templateSelector.hint')} />
 
-      <Grid container spacing={3}>
-        {/* 模板列表 */}
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Typography variant="h6" gutterBottom>
-            选择模板
-          </Typography>
-
+      <Row gutter={24}>
+        <Col xs={24} md={11}>
+          <Title level={5}>{t('templateSelector.selectTemplate')}</Title>
           <Tabs
-            value={currentTab}
-            onChange={(_, newValue) => setCurrentTab(newValue)}
-            variant="scrollable"
-            scrollButtons="auto"
-          >
-            {categories.map((category) => (
-              <Tab
-                key={category}
-                label={getCategoryDisplayName(category)}
-                icon={getCategoryIcon(category)}
-                iconPosition="start"
-              />
-            ))}
-          </Tabs>
-
-          {categories.map((category, index) => (
-            <TabPanel key={category} value={currentTab} index={index}>
-              <Grid container spacing={2}>
-                {templatesByCategory[category].map((template) => (
-                  <Grid size={12} key={template.id}>
-                    <Card
-                      variant={selectedTemplate?.id === template.id ? "outlined" : "elevation"}
-                      sx={{
-                        cursor: 'pointer',
-                        border: selectedTemplate?.id === template.id ? 2 : 1,
-                        borderColor: selectedTemplate?.id === template.id ? 'primary.main' : 'divider',
-                        '&:hover': {
-                          boxShadow: 2
-                        }
-                      }}
-                      onClick={() => setSelectedTemplate(template)}
-                    >
-                      <CardContent>
-                        <Box display="flex" alignItems="center" gap={1} mb={1}>
-                          {getCategoryIcon(template.category)}
-                          <Typography variant="h6" component="h3">
-                            {template.name}
-                          </Typography>
-                          {template.isBuiltIn && (
-                            <Chip label="内置" size="small" color="primary" />
-                          )}
-                        </Box>
-
-                        <Typography variant="body2" color="text.secondary" paragraph>
+            size="small"
+            activeKey={String(activeCategory)}
+            onChange={(key) => setActiveCategory(Number(key))}
+            items={categories.map((category) => ({
+              key: String(categories.indexOf(category)),
+              label: (
+                <Flex gap={6} align="center">
+                  {categoryIcon(category)}
+                  {t(`categories.${category}`, { defaultValue: category })}
+                </Flex>
+              ),
+              children: (
+                <Flex vertical gap={8} className="template-cards">
+                  {grouped[category].map((template) => {
+                    const active = selectedTemplate?.id === template.id;
+                    return (
+                      <Card
+                        key={template.id}
+                        size="small"
+                        hoverable
+                        className={active ? 'template-card template-card-active' : 'template-card'}
+                        onClick={() => setSelectedTemplate(template)}
+                      >
+                        <Flex align="center" gap={8} justify="space-between">
+                          <Flex align="center" gap={8}>
+                            {categoryIcon(template.category)}
+                            <Text strong>{template.name}</Text>
+                          </Flex>
+                          {active && <CheckCircleOutlined className="template-check" />}
+                        </Flex>
+                        <Text type="secondary" className="template-desc">
                           {template.description}
-                        </Typography>
+                        </Text>
+                        <div>
+                          <Tag bordered={false}>
+                            {t('templateSelector.ruleCount', { count: template.rules.length })}
+                          </Tag>
+                          {template.isBuiltIn && <Tag color="green">{t('templateSelector.builtIn')}</Tag>}
+                        </div>
+                      </Card>
+                    );
+                  })}
+                </Flex>
+              )
+            }))}
+          />
+        </Col>
 
-                        <Typography variant="caption" color="text.secondary">
-                          包含 {template.rules.length} 个规则
-                        </Typography>
-                      </CardContent>
-                    </Card>
-                  </Grid>
-                ))}
-              </Grid>
-            </TabPanel>
-          ))}
-        </Grid>
-
-        {/* 模板详情 */}
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Typography variant="h6" gutterBottom>
-            模板详情
-          </Typography>
-          
+        <Col xs={24} md={13}>
+          <Title level={5}>{t('templateSelector.templateDetails')}</Title>
           {selectedTemplate ? (
-            <Card>
-              <CardContent>
-                <Box display="flex" alignItems="center" gap={1} mb={2}>
-                  {getCategoryIcon(selectedTemplate.category)}
-                  <Typography variant="h6">
-                    {selectedTemplate.name}
-                  </Typography>
-                </Box>
-                
-                <Typography variant="body2" color="text.secondary" paragraph>
-                  {selectedTemplate.description}
-                </Typography>
-                
-                <Divider sx={{ my: 2 }} />
-                
-                <Typography variant="subtitle2" gutterBottom>
-                  包含的规则 ({selectedTemplate.rules.length}):
-                </Typography>
-                
-                <List dense>
-                  {selectedTemplate.rules.map((rule, index) => (
-                    <ListItem key={index} divider>
-                      <ListItemText
-                        primary={
-                          <Box display="flex" alignItems="center" gap={1}>
-                            <Typography variant="body2" fontWeight="medium">
-                              {rule.name}
-                            </Typography>
-                            <Chip
-                              label={getActionDisplayName(rule.action)}
-                              color={getActionColor(rule.action)}
-                              size="small"
-                              variant="outlined"
-                            />
-                            <Chip
-                              label={getTargetDisplayName(rule.target)}
-                              size="small"
-                              variant="outlined"
-                            />
-                          </Box>
-                        }
-                        secondary={
-                          <Box>
-                            {rule.description && (
-                              <Typography variant="caption" display="block">
-                                {rule.description}
-                              </Typography>
-                            )}
-                            <Typography variant="caption" color="text.secondary">
-                              优先级: {rule.priority}
-                              {rule.matchValue && ` | 匹配值: ${rule.matchValue}`}
-                            </Typography>
-                          </Box>
-                        }
-                      />
-                    </ListItem>
-                  ))}
-                </List>
-              </CardContent>
-              
-              <CardActions>
-                <Button
-                  variant="contained"
-                  startIcon={<ApplyIcon />}
-                  onClick={handleApply}
-                  fullWidth
-                >
-                  应用此模板
-                </Button>
-              </CardActions>
+            <Card size="small" className="template-detail">
+              <Flex align="center" gap={8} className="template-detail-head">
+                {categoryIcon(selectedTemplate.category)}
+                <Text strong>{selectedTemplate.name}</Text>
+              </Flex>
+              <Text type="secondary">{selectedTemplate.description}</Text>
+
+              <List
+                size="small"
+                header={t('templateSelector.rulesIncluded', { count: selectedTemplate.rules.length })}
+                dataSource={selectedTemplate.rules}
+                renderItem={(rule) => (
+                  <List.Item>
+                    <Flex vertical gap={4} className="template-rule">
+                      <Flex align="center" gap={8} wrap="wrap">
+                        <Text strong>{rule.name}</Text>
+                        <Tag color={actionColor(rule.action)}>{actionLabel(rule.action)}</Tag>
+                        <Tag bordered={false}>{targetLabel(rule.target)}</Tag>
+                      </Flex>
+                      {rule.description && <Text type="secondary">{rule.description}</Text>}
+                      <Text type="secondary" className="template-rule-meta">
+                        {t('rules.priority', { priority: rule.priority })}
+                        {rule.matchValue ? ` · ${rule.matchValue}` : ''}
+                      </Text>
+                    </Flex>
+                  </List.Item>
+                )}
+              />
+
+              <Button
+                type="primary"
+                block
+                onClick={() => onApply(selectedTemplate)}
+                className="template-apply"
+              >
+                {t('templateSelector.applyThisTemplate')}
+              </Button>
             </Card>
           ) : (
-            <Card>
-              <CardContent>
-                <Typography variant="body2" color="text.secondary" align="center">
-                  请选择一个模板查看详情
-                </Typography>
-              </CardContent>
+            <Card size="small" className="template-detail-empty">
+              <Text type="secondary">{t('templateSelector.pickToPreview')}</Text>
             </Card>
           )}
-        </Grid>
-      </Grid>
+        </Col>
+      </Row>
 
-      {/* 操作按钮 */}
-      <Box sx={{ mt: 3, display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
-        <Button variant="outlined" onClick={onCancel}>
-          取消
+      <Flex justify="flex-end" gap={8} className="template-actions">
+        <Button onClick={onCancel}>{t('buttons.cancel')}</Button>
+        <Button type="primary" disabled={!selectedTemplate} onClick={() => selectedTemplate && onApply(selectedTemplate)}>
+          {t('buttons.applyTemplate')}
         </Button>
-        <Button
-          variant="contained"
-          onClick={handleApply}
-          disabled={!selectedTemplate}
-        >
-          应用模板
-        </Button>
-      </Box>
-    </Box>
+      </Flex>
+    </div>
   );
 };
 

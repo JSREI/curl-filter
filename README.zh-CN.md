@@ -200,4 +200,4 @@ Apache License 2.0，详见 [LICENSE](LICENSE)。
 
 ## 致谢
 
-使用 React 19、TypeScript、Vite 和 Material UI 构建，国际化使用 i18next，部署在 GitHub Pages。
+使用 React 19、TypeScript、Vite 和 Ant Design 构建，国际化使用 i18next，部署在 GitHub Pages。

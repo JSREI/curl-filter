@@ -1,109 +1,197 @@
 {
   "app": {
     "title": "cURL 过滤器",
-    "subtitle": "清理Chrome复制的cURL命令中的冗余请求头和参数，便于导入Postman、Apifox、Coze插件等外部系统"
+    "subtitle": "把从浏览器复制出来的 cURL 命令去掉浏览器噪音，再拿去导入 Postman、Apifox 或 Coze 插件",
+    "footer": "所有处理都在浏览器本地完成。规则和历史保存在 IndexedDB，不会离开这台设备。"
   },
   "buttons": {
-    "ruleManagement": "规则管理",
-    "previewEffect": "预览效果",
-    "historyRecord": "历史记录",
-    "applyFilter": "应用过滤规则",
+    "ruleManagement": "规则",
+    "previewEffect": "预览",
+    "historyRecord": "历史",
+    "applyFilter": "应用规则",
     "clear": "清空",
     "copy": "复制",
+    "useExample": "使用示例",
     "save": "保存",
     "cancel": "取消",
     "delete": "删除",
     "edit": "编辑",
-    "add": "添加",
+    "add": "添加规则",
     "import": "导入",
     "export": "导出",
     "reset": "重置",
     "confirm": "确认",
     "close": "关闭",
     "refresh": "刷新",
-    "applyTemplate": "应用模板"
+    "applyTemplate": "模板",
+    "back": "返回"
   },
   "tabs": {
     "filterTool": "过滤工具",
-    "ruleStatus": "规则状态 ({{enabled}}/{{total}})",
-    "historyRecord": "历史记录",
-    "searchFilter": "搜索过滤",
-    "statisticsInfo": "统计信息",
-    "ruleList": "规则列表",
-    "ruleEditor": "规则编辑器",
-    "templateSelector": "模板选择器",
-    "ruleStatistics": "规则统计"
+    "ruleStatus": "规则 ({{enabled}}/{{total}})",
+    "historyRecord": "记录",
+    "searchFilter": "搜索",
+    "statisticsInfo": "统计",
+    "ruleList": "规则",
+    "ruleEditor": "编辑器",
+    "templateSelector": "模板",
+    "ruleStatistics": "统计"
   },
   "input": {
-    "curlCommand": "输入 cURL 命令",
-    "placeholder": "粘贴你的 cURL 命令到这里...",
-    "filteredCommand": "过滤后的 cURL 命令"
+    "curlCommand": "粘贴 cURL",
+    "placeholder": "curl 'https://api.example.com/users' -H 'authorization: Bearer ...'",
+    "filteredCommand": "干净的 cURL"
+  },
+  "validation": {
+    "mustStartWithCurl": "命令应该以 \"curl\" 开头",
+    "noUrl": "没有检测到有效的 URL",
+    "valid": "检测到有效的 cURL 命令"
+  },
+  "summary": {
+    "appliedRules": "应用规则",
+    "headers": "保留请求头",
+    "queryParams": "保留参数",
+    "warnings": "警告"
+  },
+  "output": {
+    "empty": "还没有过滤结果",
+    "emptyHint": "粘贴命令并应用规则，或者先加载示例。"
   },
   "messages": {
-    "inputRequired": "请输入cURL命令",
-    "parseUrlError": "无法解析URL，请检查cURL命令格式",
-    "parseError": "解析cURL命令时出错: {{error}}",
-    "filterComplete": "cURL命令过滤完成，应用了 {{count}} 个规则",
+    "inputRequired": "请先粘贴 cURL 命令",
+    "needEnabledRule": "至少启用一条规则才能过滤",
+    "parseUrlError": "没有找到 URL，请检查命令格式",
+    "parseError": "解析 cURL 命令时出错: {{error}}",
+    "filterComplete": "已应用 {{count}} 条规则",
     "copySuccess": "已复制到剪贴板",
-    "copyFailed": "复制失败，请手动复制",
-    "saveSuccess": "保存成功",
+    "copyFailed": "复制失败，请手动选中文本复制",
+    "saveSuccess": "已保存",
     "saveFailed": "保存失败",
     "loadFailed": "加载失败",
-    "deleteSuccess": "删除成功",
+    "deleteSuccess": "已删除",
     "deleteFailed": "删除失败",
-    "noEnabledRules": "没有启用的过滤规则，请先在规则管理中配置规则",
-    "noRules": "暂无配置规则，请点击\"规则管理\"添加过滤规则",
+    "noEnabledRules": "还没有启用任何规则",
+    "noRules": "先创建第一条规则",
     "noHistory": "暂无历史记录",
     "loading": "加载中...",
-    "loadHistoryFailed": "加载历史记录失败",
-    "saveHistoryFailed": "保存历史记录失败",
-    "configImportSuccess": "配置导入成功",
-    "configImportFailed": "配置导入失败",
-    "configExportSuccess": "配置导出成功",
-    "configExportFailed": "配置导出失败",
-    "fileReadFailed": "文件读取失败",
-    "configSaveFailed": "配置保存失败"
+    "loadHistoryFailed": "加载历史失败",
+    "saveHistoryFailed": "保存历史失败",
+    "historyLoaded": "已从历史记录载入命令",
+    "configImportSuccess": "配置已导入",
+    "configImportFailed": "导入失败",
+    "configExportSuccess": "配置已导出",
+    "configExportFailed": "导出失败",
+    "fileReadFailed": "无法读取文件",
+    "configSaveFailed": "无法保存配置"
   },
   "rules": {
-    "currentStatus": "当前规则状态",
+    "enabledCount": "已启用 {{enabled}} / {{total}} 条规则",
+    "currentStatus": "当前规则",
     "totalRules": "总规则数: {{total}}",
-    "enabled": "启用: {{count}}",
+    "enabled": "启用",
     "disabled": "禁用: {{count}}",
-    "appliedRules": "应用了 {{count}} 个规则",
-    "warnings": "{{count}} 个警告",
-    "priority": "优先级: {{priority}}",
+    "appliedRules": "应用了 {{count}} 条规则",
+    "warnings": "{{count}} 条警告",
+    "priority": "优先级 {{priority}}",
     "name": "规则名称",
     "description": "描述",
     "target": "目标",
     "action": "动作",
-    "matchMode": "匹配模式",
+    "matchMode": "匹配方式",
     "matchValue": "匹配值",
-    "enabled": "启用"
+    "moreActions": "更多操作",
+    "editRule": "编辑规则",
+    "deleteRule": "删除规则",
+    "empty": "还没有规则。可以手动添加，或者从模板开始。",
+    "priorityLabel": "优先级"
+  },
+  "ruleEditor": {
+    "basicInfo": "基本信息",
+    "filterConfig": "过滤设置",
+    "prioritySetting": "优先级",
+    "nameRequired": "规则名称不能为空",
+    "descriptionHint": "可选：说明这条规则的用途",
+    "matchValueRequired": "该动作需要指定匹配值",
+    "noMatchValueNeeded": "当前动作不使用匹配值",
+    "regexHint": "请输入有效的正则表达式",
+    "matchValueHint": "要匹配的字段名或模式",
+    "saveRule": "保存规则",
+    "actions": {
+      "delete": "删除匹配的项",
+      "deleteAll": "清空整个目标，忽略匹配值",
+      "keep": "保留匹配的项。单独使用不会删除任何东西，通常与“删除全部”配合",
+      "keepAll": "整个目标原样不动"
+    }
+  },
+  "templateSelector": {
+    "hint": "应用模板会替换当前所有规则。",
+    "selectTemplate": "选择模板",
+    "templateDetails": "模板详情",
+    "builtIn": "内置",
+    "ruleCount": "{{count}} 条规则",
+    "rulesIncluded": "此模板包含的规则（{{count}}）",
+    "applyThisTemplate": "应用此模板",
+    "pickToPreview": "选择一个模板查看它的规则"
   },
   "history": {
-    "title": "历史记录管理",
+    "title": "历史记录",
     "total": "总计: {{count}}",
     "favorite": "收藏: {{count}}",
     "tags": "标签: {{count}}",
     "untitledRecord": "未命名记录",
     "searchPlaceholder": "搜索历史记录...",
-    "filterByTags": "按标签过滤",
+    "filterByTags": "按标签筛选",
     "favoriteOnly": "仅收藏",
     "sortBy": "排序方式",
-    "sortOrder": "排序顺序"
+    "sortOrder": "顺序",
+    "details": "记录详情",
+    "editRecord": "编辑记录",
+    "confirmDelete": "确定删除这条记录吗？此操作无法撤销。",
+    "basicInfo": "基本信息",
+    "inputCommand": "输入命令",
+    "outputCommand": "干净命令",
+    "appliedRulesLabel": "应用的规则",
+    "noAppliedRules": "没有应用任何规则",
+    "useThisRecord": "使用此命令",
+    "titleField": "标题",
+    "tagsField": "标签",
+    "titlePlaceholder": "给这条记录起个标题...",
+    "tagsPlaceholder": "用逗号分隔多个标签...",
+    "tagsHint": "例如: 测试, api, 工作",
+    "clearFilters": "重置筛选",
+    "sortTimestamp": "时间",
+    "sortTitle": "标题",
+    "sortDesc": "最新在前",
+    "sortAsc": "最早在前",
+    "statsBasic": "概览",
+    "statsTags": "标签",
+    "statsRange": "时间范围",
+    "earliest": "最早: {{time}}",
+    "latest": "最新: {{time}}",
+    "tagUsage": "使用 {{count}} 次",
+    "loadingStats": "正在加载统计...",
+    "addFavorite": "已加入收藏",
+    "removeFavorite": "已取消收藏",
+    "noMatch": "没有符合筛选条件的记录",
+    "totalRecords": "记录数",
+    "favoriteRecords": "收藏数",
+    "tagCount": "标签数"
   },
   "tooltips": {
-    "viewSourceCode": "查看源代码",
-    "copyToClipboard": "复制到剪贴板"
+    "viewSourceCode": "查看源码",
+    "copyToClipboard": "复制到剪贴板",
+    "applyFilterShortcut": "应用规则 (Ctrl+Enter)"
   },
   "dialogs": {
-    "filterRuleManagement": "过滤规则管理",
-    "filterEffectPreview": "过滤效果预览"
+    "filterRuleManagement": "过滤规则",
+    "filterEffectPreview": "过滤效果预览",
+    "historyRecord": "历史记录",
+    "confirmDelete": "确认删除"
   },
   "templates": {
     "authOnly": "仅认证信息",
     "debugCleanup": "调试清理",
-    "apiTest": "API测试",
+    "apiTest": "API 测试",
     "minimal": "最小化请求",
     "keepAll": "完整保留",
     "selectTemplate": "选择规则模板"
@@ -112,7 +200,7 @@
     "headers": "请求头",
     "queryParams": "查询参数",
     "formData": "表单数据",
-    "jsonBody": "JSON请求体"
+    "jsonBody": "JSON 请求体"
   },
   "actions": {
     "keep": "保留",
@@ -121,8 +209,38 @@
     "deleteAll": "删除全部"
   },
   "matchModes": {
-    "exact": "精确匹配",
-    "regex": "正则表达式",
-    "contains": "包含"
+    "exact": "精确",
+    "regex": "正则",
+    "contains": "包含",
+    "startsWith": "开头",
+    "endsWith": "结尾"
+  },
+  "categories": {
+    "security": "安全",
+    "development": "开发调试",
+    "testing": "API 测试",
+    "optimization": "优化精简",
+    "utility": "实用工具"
+  },
+  "priority": {
+    "high": "高 — 最先执行",
+    "midHigh": "中高",
+    "mid": "中等",
+    "low": "低 — 最后执行"
+  },
+  "preview": {
+    "field": "字段",
+    "original": "原始值",
+    "filtered": "过滤后",
+    "status": "状态",
+    "kept": "保留",
+    "removed": "删除",
+    "added": "新增",
+    "noData": "这里没有内容",
+    "parsing": "正在解析命令...",
+    "originalCommand": "原始命令",
+    "cleanCommand": "干净命令",
+    "originalJson": "原始 JSON",
+    "filteredJson": "过滤后 JSON"
   }
 }

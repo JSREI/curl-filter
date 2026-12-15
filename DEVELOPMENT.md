@@ -218,7 +218,7 @@ npm run build
 
 - **React 19**: UI framework
 - **TypeScript**: Type safety
-- **Material-UI**: Component library
+- **Ant Design**: Component library and theming
 - **i18next**: Internationalization
 - **Vite**: Build tool
 

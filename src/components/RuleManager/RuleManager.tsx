@@ -1,179 +1,122 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Alert, Button, Divider, Flex, Tabs, Typography, message } from 'antd';
 import {
-  Box,
-  Paper,
-  Typography,
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  Snackbar,
-  Alert,
-  Tabs,
-  Tab,
-  IconButton,
-  Tooltip,
-  Divider
-} from '@mui/material';
-import {
-  Add as AddIcon,
-  Settings as SettingsIcon,
-  Download as DownloadIcon,
-  Upload as UploadIcon,
-  Refresh as RefreshIcon
-} from '@mui/icons-material';
-
+  DownloadOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SettingOutlined,
+  UploadOutlined
+} from '@ant-design/icons';
 import type { FilterRule, RuleTemplate } from '../../types/filterRules';
 import { storageManager, saveRules, loadRules } from '../../utils/ruleStorage';
-import { validateRules } from '../../utils/ruleValidation';
+import { validateRules, createDefaultRule } from '../../utils/ruleValidation';
 import { BUILT_IN_TEMPLATES } from '../../utils/ruleTemplates';
-import { createDefaultRule } from '../../utils/ruleValidation';
 import { useTranslation } from 'react-i18next';
-
 import RuleList from './RuleList';
 import RuleEditor from './RuleEditor';
 import TemplateSelector from './TemplateSelector';
-import './RuleManager.css';
 
-interface TabPanelProps {
-  children?: React.ReactNode;
-  index: number;
-  value: number;
-}
-
-function TabPanel(props: TabPanelProps) {
-  const { children, value, index, ...other } = props;
-
-  return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`rule-tabpanel-${index}`}
-      aria-labelledby={`rule-tab-${index}`}
-      {...other}
-    >
-      {value === index && <Box sx={{ p: 3 }}>{children}</Box>}
-    </div>
-  );
-}
+const { Text } = Typography;
 
 interface RuleManagerProps {
   onRulesChange?: (rules: FilterRule[]) => void;
 }
 
+/**
+ * 规则管理：列表 / 模板 / 统计三个页签，编辑与模板选择用子面板切换
+ */
 const RuleManager: React.FC<RuleManagerProps> = ({ onRulesChange }) => {
   const { t } = useTranslation();
+
   const [rules, setRules] = useState<FilterRule[]>([]);
   const [selectedRule, setSelectedRule] = useState<FilterRule | null>(null);
-  const [isEditorOpen, setIsEditorOpen] = useState(false);
-  const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
-  const [currentTab, setCurrentTab] = useState(0);
-  const [notification, setNotification] = useState<{
-    open: boolean;
-    message: string;
-    severity: 'success' | 'error' | 'warning' | 'info';
-  }>({
-    open: false,
-    message: '',
-    severity: 'info'
-  });
+  const [isEditing, setIsEditing] = useState(false);
+  const [isTemplateOpen, setIsTemplateOpen] = useState(false);
+  // 记录已上报给父组件的规则快照，避免挂载时重复触发一次重新过滤
+  const lastReportedRef = useRef<string>('');
 
-  // 加载规则
   const loadRulesFromStorage = useCallback(async () => {
     try {
       const loadedRules = await loadRules();
       setRules(loadedRules);
-      onRulesChange?.(loadedRules);
-    } catch (error) {
-      console.error('加载规则失败:', error);
-      showNotification(t('messages.loadFailed'), 'error');
-    }
-  }, [onRulesChange, t]);
-
-  // 保存规则
-  const saveRulesToStorage = useCallback(async (newRules: FilterRule[]) => {
-    try {
-      const success = await saveRules(newRules);
-      if (success) {
-        setRules(newRules);
-        onRulesChange?.(newRules);
-        showNotification(t('messages.saveSuccess'), 'success');
-      } else {
-        showNotification(t('messages.saveFailed'), 'error');
+      const snapshot = JSON.stringify(loadedRules);
+      if (snapshot !== lastReportedRef.current) {
+        lastReportedRef.current = snapshot;
+        onRulesChange?.(loadedRules);
       }
     } catch (error) {
-      console.error('保存规则失败:', error);
-      showNotification(t('messages.saveFailed'), 'error');
+      console.error('加载规则失败:', error);
+      message.error(t('messages.loadFailed'));
     }
   }, [onRulesChange, t]);
 
-  // 显示通知
-  const showNotification = (message: string, severity: 'success' | 'error' | 'warning' | 'info') => {
-    setNotification({ open: true, message, severity });
-  };
-
-  // 初始化加载
   useEffect(() => {
     loadRulesFromStorage();
   }, [loadRulesFromStorage]);
 
-  // 添加新规则
+  const persist = useCallback(
+    async (newRules: FilterRule[]) => {
+      try {
+        const success = await saveRules(newRules);
+        if (success) {
+          setRules(newRules);
+          lastReportedRef.current = JSON.stringify(newRules);
+          onRulesChange?.(newRules);
+          message.success(t('messages.saveSuccess'));
+          return true;
+        }
+        message.error(t('messages.saveFailed'));
+        return false;
+      } catch (error) {
+        console.error('保存规则失败:', error);
+        message.error(t('messages.saveFailed'));
+        return false;
+      }
+    },
+    [onRulesChange, t]
+  );
+
   const handleAddRule = () => {
-    const newRule = createDefaultRule();
-    setSelectedRule(newRule);
-    setIsEditorOpen(true);
+    setSelectedRule(createDefaultRule());
+    setIsEditing(true);
   };
 
-  // 编辑规则
   const handleEditRule = (rule: FilterRule) => {
     setSelectedRule(rule);
-    setIsEditorOpen(true);
+    setIsEditing(true);
   };
 
-  // 删除规则
   const handleDeleteRule = (ruleId: string) => {
-    const newRules = rules.filter(rule => rule.id !== ruleId);
-    saveRulesToStorage(newRules);
+    persist(rules.filter((rule) => rule.id !== ruleId));
   };
 
-  // 切换规则启用状态
   const handleToggleRule = (ruleId: string) => {
-    const newRules = rules.map(rule =>
-      rule.id === ruleId ? { ...rule, enabled: !rule.enabled } : rule
-    );
-    saveRulesToStorage(newRules);
+    persist(rules.map((rule) => (rule.id === ruleId ? { ...rule, enabled: !rule.enabled } : rule)));
   };
 
-  // 保存规则编辑
   const handleSaveRule = (rule: FilterRule) => {
-    const existingIndex = rules.findIndex(r => r.id === rule.id);
-    let newRules: FilterRule[];
+    const exists = rules.some((item) => item.id === rule.id);
+    const newRules = exists
+      ? rules.map((item) => (item.id === rule.id ? rule : item))
+      : [...rules, rule];
 
-    if (existingIndex >= 0) {
-      // 更新现有规则
-      newRules = rules.map(r => r.id === rule.id ? rule : r);
-    } else {
-      // 添加新规则
-      newRules = [...rules, rule];
-    }
-
-    // 验证规则
     const validation = validateRules(newRules);
     if (!validation.isValid) {
-      showNotification(`规则验证失败: ${validation.errors.join(', ')}`, 'error');
+      message.error(validation.errors.join('; '));
       return;
     }
-
     if (validation.warnings.length > 0) {
-      showNotification(`警告: ${validation.warnings.join(', ')}`, 'warning');
+      message.warning(validation.warnings.join('; '));
     }
 
-    saveRulesToStorage(newRules);
-    setIsEditorOpen(false);
-    setSelectedRule(null);
+    persist(newRules).then((ok) => {
+      if (ok) {
+        setIsEditing(false);
+        setSelectedRule(null);
+      }
+    });
   };
 
-  // 应用模板
   const handleApplyTemplate = (template: RuleTemplate) => {
     const now = new Date().toISOString();
     const templateRules: FilterRule[] = template.rules.map((rule, index) => ({
@@ -183,67 +126,64 @@ const RuleManager: React.FC<RuleManagerProps> = ({ onRulesChange }) => {
       updatedAt: now
     }));
 
-    saveRulesToStorage(templateRules);
-    setIsTemplateDialogOpen(false);
-    showNotification(`已应用模板: ${template.name}`, 'success');
+    persist(templateRules).then((ok) => {
+      if (ok) {
+        setIsTemplateOpen(false);
+      }
+    });
   };
 
-  // 导出配置
   const handleExport = async () => {
     try {
       const config = await storageManager.loadConfig();
       if (!config) {
-        showNotification('没有可导出的配置', 'warning');
+        message.warning(t('messages.configExportFailed'));
         return;
       }
-
       const exportData = await storageManager.exportConfig();
       const blob = new Blob([exportData], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `cURL-filter-rules-${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `curl-filter-rules-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
       URL.revokeObjectURL(url);
-
-      showNotification('配置导出成功', 'success');
+      message.success(t('messages.configExportSuccess'));
     } catch (error) {
       console.error('配置导出失败:', error);
-      showNotification('配置导出失败', 'error');
+      message.error(t('messages.configExportFailed'));
     }
   };
 
-  // 导入配置
   const handleImport = () => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json';
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
+    input.onchange = (event) => {
+      const file = (event.target as HTMLInputElement).files?.[0];
       if (!file) return;
 
       const reader = new FileReader();
-      reader.onload = async (e) => {
+      reader.onload = async (readEvent) => {
         try {
-          const content = e.target?.result as string;
+          const content = readEvent.target?.result as string;
           const result = await storageManager.importConfig(content);
-
           if (result.success && result.config) {
-            const success = await storageManager.saveConfig(result.config);
-            if (success) {
+            const saved = await storageManager.saveConfig(result.config);
+            if (saved) {
               await loadRulesFromStorage();
-              showNotification(t('messages.configImportSuccess'), 'success');
+              message.success(t('messages.configImportSuccess'));
             } else {
-              showNotification(t('messages.configSaveFailed'), 'error');
+              message.error(t('messages.configSaveFailed'));
             }
           } else {
-            showNotification(result.error || t('messages.configImportFailed'), 'error');
+            message.error(result.error || t('messages.configImportFailed'));
           }
         } catch (error) {
-          console.error('文件读取失败:', error);
-          showNotification(t('messages.fileReadFailed'), 'error');
+          console.error('导入失败:', error);
+          message.error(t('messages.configImportFailed'));
         }
       };
       reader.readAsText(file);
@@ -252,128 +192,95 @@ const RuleManager: React.FC<RuleManagerProps> = ({ onRulesChange }) => {
   };
 
   return (
-    <Box className="rule-manager">
-      <Paper elevation={2} className="rule-manager-paper">
-        <Box className="rule-manager-header">
-          <Typography variant="h5" component="h2" className="rule-manager-title">
-            <SettingsIcon className="title-icon" />
-            {t('dialogs.filterRuleManagement')}
-          </Typography>
-
-          <Box className="rule-manager-actions">
-            <Tooltip title={t('buttons.refresh', { defaultValue: '刷新规则' })}>
-              <IconButton onClick={loadRulesFromStorage} size="small">
-                <RefreshIcon />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={t('buttons.import')}>
-              <IconButton onClick={handleImport} size="small">
-                <UploadIcon />
-              </IconButton>
-            </Tooltip>
-            <Tooltip title={t('buttons.export')}>
-              <IconButton onClick={handleExport} size="small">
-                <DownloadIcon />
-              </IconButton>
-            </Tooltip>
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={handleAddRule}
-              size="small"
-            >
-              {t('buttons.add')}
-            </Button>
-            <Button
-              variant="outlined"
-              onClick={() => setIsTemplateDialogOpen(true)}
-              size="small"
-            >
-              {t('buttons.applyTemplate', { defaultValue: '应用模板' })}
-            </Button>
-          </Box>
-        </Box>
-
-        <Divider />
-
-        <Box className="rule-manager-content">
-          <Tabs value={currentTab} onChange={(_, newValue) => setCurrentTab(newValue)}>
-            <Tab label={`${t('tabs.ruleList')} (${rules.length})`} />
-            <Tab label={t('tabs.ruleStatistics', { defaultValue: '规则统计' })} />
-          </Tabs>
-
-          <TabPanel value={currentTab} index={0}>
-            <RuleList
-              rules={rules}
-              onEdit={handleEditRule}
-              onDelete={handleDeleteRule}
-              onToggle={handleToggleRule}
-            />
-          </TabPanel>
-
-          <TabPanel value={currentTab} index={1}>
-            <Box className="rule-stats">
-              <Typography variant="h6">{t('tabs.ruleStatistics', { defaultValue: '规则统计' })}</Typography>
-              <Typography>{t('rules.totalRules', { total: rules.length })}</Typography>
-              <Typography>{t('rules.enabled', { count: rules.filter(r => r.enabled).length })}</Typography>
-              <Typography>{t('rules.disabled', { count: rules.filter(r => !r.enabled).length })}</Typography>
-            </Box>
-          </TabPanel>
-        </Box>
-      </Paper>
-
-      {/* 规则编辑对话框 */}
-      <Dialog
-        open={isEditorOpen}
-        onClose={() => setIsEditorOpen(false)}
-        maxWidth="lg"
-        fullWidth
-      >
-        <DialogTitle>
-          {selectedRule && rules.find(r => r.id === selectedRule.id) ? t('buttons.edit') + t('rules.name', { defaultValue: '规则' }) : t('buttons.add') + t('rules.name', { defaultValue: '规则' })}
-        </DialogTitle>
-        <DialogContent>
-          {selectedRule && (
-            <RuleEditor
-              rule={selectedRule}
-              onSave={handleSaveRule}
-              onCancel={() => setIsEditorOpen(false)}
-            />
+    <div className="rule-manager">
+      <Flex justify="space-between" align="center" wrap="wrap" gap={8} className="panel-toolbar">
+        <Flex gap={8} wrap="wrap">
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleAddRule}>
+            {t('buttons.add')}
+          </Button>
+          <Button icon={<SettingOutlined />} onClick={() => setIsTemplateOpen(true)}>
+            {t('buttons.applyTemplate')}
+          </Button>
+          {isEditing && (
+            <Button onClick={() => setIsEditing(false)}>{t('buttons.back')}</Button>
           )}
-        </DialogContent>
-      </Dialog>
+        </Flex>
+        <Flex gap={4}>
+          <Button type="text" icon={<ReloadOutlined />} onClick={loadRulesFromStorage} aria-label={t('buttons.refresh')} />
+          <Button type="text" icon={<UploadOutlined />} onClick={handleImport} aria-label={t('buttons.import')} />
+          <Button type="text" icon={<DownloadOutlined />} onClick={handleExport} aria-label={t('buttons.export')} />
+        </Flex>
+      </Flex>
 
-      {/* 模板选择对话框 */}
-      <Dialog
-        open={isTemplateDialogOpen}
-        onClose={() => setIsTemplateDialogOpen(false)}
-        maxWidth="xl"
-        fullWidth
-      >
-        <DialogTitle>{t('templates.selectTemplate', { defaultValue: '选择规则模板' })}</DialogTitle>
-        <DialogContent>
-          <TemplateSelector
-            templates={BUILT_IN_TEMPLATES}
-            onApply={handleApplyTemplate}
-            onCancel={() => setIsTemplateDialogOpen(false)}
-          />
-        </DialogContent>
-      </Dialog>
-
-      {/* 通知 */}
-      <Snackbar
-        open={notification.open}
-        autoHideDuration={6000}
-        onClose={() => setNotification({ ...notification, open: false })}
-      >
+      {rules.length === 0 && !isEditing && (
         <Alert
-          onClose={() => setNotification({ ...notification, open: false })}
-          severity={notification.severity}
-        >
-          {notification.message}
-        </Alert>
-      </Snackbar>
-    </Box>
+          type="info"
+          showIcon
+          className="rules-tip"
+          message={t('rules.empty')}
+          action={
+            <Button size="small" onClick={() => setIsTemplateOpen(true)}>
+              {t('buttons.applyTemplate')}
+            </Button>
+          }
+        />
+      )}
+
+      {isTemplateOpen ? (
+        <TemplateSelector
+          templates={BUILT_IN_TEMPLATES}
+          onApply={handleApplyTemplate}
+          onCancel={() => setIsTemplateOpen(false)}
+        />
+      ) : isEditing && selectedRule ? (
+        <RuleEditor
+          rule={selectedRule}
+          onSave={handleSaveRule}
+          onCancel={() => {
+            setIsEditing(false);
+            setSelectedRule(null);
+          }}
+        />
+      ) : (
+        <Tabs
+          className="rules-tabs"
+          items={[
+            {
+              key: 'list',
+              label: `${t('tabs.ruleList')} (${rules.length})`,
+              children: (
+                <RuleList
+                  rules={rules}
+                  onEdit={handleEditRule}
+                  onDelete={handleDeleteRule}
+                  onToggle={handleToggleRule}
+                />
+              )
+            },
+            {
+              key: 'stats',
+              label: t('tabs.ruleStatistics'),
+              children: (
+                <div className="rules-stats">
+                  <Divider className="stats-divider" />
+                  <Flex gap={32} wrap="wrap">
+                    <div>
+                      <Text type="secondary">{t('rules.totalRules', { total: rules.length })}</Text>
+                    </div>
+                    <div>
+                      <Text>{t('rules.enabled', { count: rules.filter((r) => r.enabled).length })}</Text>
+                    </div>
+                    <div>
+                      <Text>{t('rules.disabled', { count: rules.filter((r) => !r.enabled).length })}</Text>
+                    </div>
+                  </Flex>
+                </div>
+              )
+            }
+          ]}
+        />
+      )}
+    </div>
   );
 };
 

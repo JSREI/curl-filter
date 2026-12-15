@@ -1,106 +1,73 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  Box,
-  Typography,
-  TextField,
   Button,
-  Paper,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemSecondaryAction,
-  IconButton,
-  Chip,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Alert,
-  Snackbar,
-  Tabs,
-  Tab,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
+  Card,
   Checkbox,
-  FormControlLabel,
+  Col,
   Divider,
-  Tooltip
-} from '@mui/material';
+  Empty,
+  Flex,
+  Input,
+  List,
+  Modal,
+  Row,
+  Segmented,
+  Select,
+  Statistic,
+  Tag,
+  Typography,
+  message
+} from 'antd';
 import {
-  Delete,
-  Favorite,
-  FavoriteBorder,
-  Search,
-  Clear,
-  ContentCopy,
-  Visibility,
-  Edit,
-  History as HistoryIcon,
-  Star
-} from '@mui/icons-material';
+  ClearOutlined,
+  CopyOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  EyeOutlined,
+  StarFilled,
+  StarOutlined,
+  LoadingOutlined,
+  SearchOutlined
+} from '@ant-design/icons';
 import type { HistoryEntry, HistoryQueryOptions, HistoryStats } from '../../types/filterRules';
 import { indexedDBStorageManager } from '../../utils/indexedDBStorage';
 import { useTranslation } from 'react-i18next';
-import './HistoryManager.css';
 
-interface TabPanelProps {
-  children?: React.ReactNode;
-  index: number;
-  value: number;
-}
-
-function TabPanel(props: TabPanelProps) {
-  const { children, value, index, ...other } = props;
-  return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`history-tabpanel-${index}`}
-      aria-labelledby={`history-tab-${index}`}
-      {...other}
-    >
-      {value === index && <Box>{children}</Box>}
-    </div>
-  );
-}
+const { Text } = Typography;
 
 interface HistoryManagerProps {
   onSelectEntry?: (entry: HistoryEntry) => void;
 }
 
+type HistoryTab = 'records' | 'search' | 'stats';
+
+/**
+ * 历史记录：三个视图（记录列表 / 搜索筛选 / 统计），详情与编辑用弹窗
+ */
 const HistoryManager: React.FC<HistoryManagerProps> = ({ onSelectEntry }) => {
   const { t } = useTranslation();
-  const [currentTab, setCurrentTab] = useState(0);
+
+  const [tab, setTab] = useState<HistoryTab>('records');
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [stats, setStats] = useState<HistoryStats | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
 
-  // 搜索和过滤状态
   const [searchText, setSearchText] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [favoriteOnly, setFavoriteOnly] = useState(false);
   const [sortBy, setSortBy] = useState<'timestamp' | 'title'>('timestamp');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
-  // 对话框状态
-  const [viewDialogOpen, setViewDialogOpen] = useState(false);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedEntry, setSelectedEntry] = useState<HistoryEntry | null>(null);
-
-  // 编辑状态
+  const [viewEntry, setViewEntry] = useState<HistoryEntry | null>(null);
+  const [editEntry, setEditEntry] = useState<HistoryEntry | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editTags, setEditTags] = useState('');
+  const [deleteEntry, setDeleteEntry] = useState<HistoryEntry | null>(null);
 
-  // 加载历史记录
   const loadHistory = useCallback(async () => {
     setLoading(true);
     try {
-      const queryOptions: HistoryQueryOptions = {
+      const query: HistoryQueryOptions = {
         limit: 100,
         searchText: searchText || undefined,
         tags: selectedTags.length > 0 ? selectedTags : undefined,
@@ -108,564 +75,431 @@ const HistoryManager: React.FC<HistoryManagerProps> = ({ onSelectEntry }) => {
         sortBy,
         sortOrder
       };
-
-      const [historyEntries, historyStats] = await Promise.all([
-        indexedDBStorageManager.queryHistory(queryOptions),
+      const [history, historyStats] = await Promise.all([
+        indexedDBStorageManager.queryHistory(query),
         indexedDBStorageManager.getHistoryStats()
       ]);
-
-      setEntries(historyEntries);
+      setEntries(history);
       setStats(historyStats);
-    } catch (err) {
-      setError(t('messages.loadHistoryFailed'));
-      console.error(t('messages.loadHistoryFailed'), err);
+    } catch (error) {
+      console.error('加载历史记录失败:', error);
+      message.error(t('messages.loadHistoryFailed'));
     } finally {
       setLoading(false);
     }
-  }, [searchText, selectedTags, favoriteOnly, sortBy, sortOrder, t]);
+  }, [favoriteOnly, searchText, selectedTags, sortBy, sortOrder, t]);
 
-  // 初始化加载
   useEffect(() => {
     loadHistory();
   }, [loadHistory]);
 
-  // 切换收藏状态
-  const toggleFavorite = useCallback(async (entry: HistoryEntry) => {
-    try {
-      const success = await indexedDBStorageManager.updateHistoryEntry(entry.id, {
-        favorite: !entry.favorite
-      });
-
-      if (success) {
-        setSuccess(entry.favorite ? '已取消收藏' : '已添加到收藏');
-        loadHistory();
-      } else {
-        setError('更新收藏状态失败');
-      }
-    } catch (err) {
-      setError('更新收藏状态失败');
-      console.error('更新收藏状态失败:', err);
+  const toggleFavorite = async (entry: HistoryEntry) => {
+    const ok = await indexedDBStorageManager.updateHistoryEntry(entry.id, {
+      favorite: !entry.favorite
+    });
+    if (ok) {
+      message.success(entry.favorite ? t('history.removeFavorite') : t('history.addFavorite'));
+      loadHistory();
+    } else {
+      message.error(t('messages.saveFailed'));
     }
-  }, [loadHistory]);
+  };
 
-  // 删除历史记录
-  const deleteEntry = useCallback(async (id: string) => {
-    try {
-      const success = await indexedDBStorageManager.deleteHistoryEntry(id);
-      if (success) {
-        setSuccess('历史记录已删除');
-        loadHistory();
-        setDeleteDialogOpen(false);
-        setSelectedEntry(null);
-      } else {
-        setError('删除历史记录失败');
-      }
-    } catch (err) {
-      setError('删除历史记录失败');
-      console.error('删除历史记录失败:', err);
+  const confirmDelete = async () => {
+    if (!deleteEntry) return;
+    const ok = await indexedDBStorageManager.deleteHistoryEntry(deleteEntry.id);
+    if (ok) {
+      message.success(t('messages.deleteSuccess'));
+      setDeleteEntry(null);
+      loadHistory();
+    } else {
+      message.error(t('messages.deleteFailed'));
     }
-  }, [loadHistory]);
+  };
 
-  // 复制到剪贴板
-  const copyToClipboard = useCallback(async (text: string, type: string) => {
+  const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setSuccess(`${type}已复制到剪贴板`);
-    } catch (error) {
-      console.error('复制失败:', error);
-      setError('复制失败');
+      message.success(t('messages.copySuccess'));
+    } catch {
+      message.error(t('messages.copyFailed'));
     }
-  }, []);
+  };
 
-  // 打开查看对话框
-  const openViewDialog = useCallback((entry: HistoryEntry) => {
-    setSelectedEntry(entry);
-    setViewDialogOpen(true);
-  }, []);
-
-  // 打开编辑对话框
-  const openEditDialog = useCallback((entry: HistoryEntry) => {
-    setSelectedEntry(entry);
+  const openEdit = (entry: HistoryEntry) => {
+    setEditEntry(entry);
     setEditTitle(entry.title || '');
-    setEditTags(entry.tags ? entry.tags.join(', ') : '');
-    setEditDialogOpen(true);
-  }, []);
+    setEditTags((entry.tags || []).join(', '));
+  };
 
-  // 保存编辑
-  const saveEdit = useCallback(async () => {
-    if (!selectedEntry) return;
-
-    try {
-      const tags = editTags.split(',').map(tag => tag.trim()).filter(tag => tag);
-      const success = await indexedDBStorageManager.updateHistoryEntry(selectedEntry.id, {
-        title: editTitle || undefined,
-        tags: tags.length > 0 ? tags : undefined
-      });
-
-      if (success) {
-        setSuccess('历史记录已更新');
-        loadHistory();
-        setEditDialogOpen(false);
-        setSelectedEntry(null);
-      } else {
-        setError('更新历史记录失败');
-      }
-    } catch (err) {
-      setError('更新历史记录失败');
-      console.error('更新历史记录失败:', err);
+  const saveEdit = async () => {
+    if (!editEntry) return;
+    const tags = editTags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+    const ok = await indexedDBStorageManager.updateHistoryEntry(editEntry.id, {
+      title: editTitle || undefined,
+      tags: tags.length > 0 ? tags : undefined
+    });
+    if (ok) {
+      message.success(t('messages.saveSuccess'));
+      setEditEntry(null);
+      loadHistory();
+    } else {
+      message.error(t('messages.saveFailed'));
     }
-  }, [selectedEntry, editTitle, editTags, loadHistory]);
+  };
 
-  // 清空搜索
-  const clearSearch = useCallback(() => {
+  const resetFilters = () => {
     setSearchText('');
     setSelectedTags([]);
     setFavoriteOnly(false);
-  }, []);
-
-  // 格式化时间
-  const formatTime = (timestamp: string) => {
-    return new Date(timestamp).toLocaleString('zh-CN');
   };
 
-  // 获取所有可用标签
-  const availableTags = stats ? Object.keys(stats.tagsCount) : [];
+  const formatTime = (timestamp: string) => new Date(timestamp).toLocaleString();
+
+  const availableTags = useMemo(() => (stats ? Object.keys(stats.tagsCount) : []), [stats]);
+
+  const renderList = () => {
+    if (loading) {
+      return (
+        <Flex justify="center" className="history-loading">
+          <Text type="secondary">
+            <LoadingOutlined /> {t('messages.loading')}
+          </Text>
+        </Flex>
+      );
+    }
+
+    if (entries.length === 0) {
+      return (
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={searchText || selectedTags.length > 0 || favoriteOnly ? t('history.noMatch') : t('messages.noHistory')}
+        />
+      );
+    }
+
+    return (
+      <List
+        className="history-list"
+        itemLayout="vertical"
+        dataSource={entries}
+        renderItem={(entry) => (
+          <List.Item
+            key={entry.id}
+            actions={[
+              <Button
+                key="fav"
+                type="text"
+                size="small"
+                icon={entry.favorite ? <StarFilled className="star-on" /> : <StarOutlined />}
+                onClick={() => toggleFavorite(entry)}
+                aria-label={entry.favorite ? t('history.removeFavorite') : t('history.addFavorite')}
+              />,
+              <Button key="view" type="text" size="small" icon={<EyeOutlined />} onClick={() => setViewEntry(entry)} />,
+              <Button key="edit" type="text" size="small" icon={<EditOutlined />} onClick={() => openEdit(entry)} />,
+              <Button
+                key="delete"
+                type="text"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => setDeleteEntry(entry)}
+              />
+            ]}
+          >
+            <Flex vertical gap={4}>
+              <Flex align="center" justify="space-between" wrap="wrap" gap={8}>
+                <Text strong>{entry.title || t('history.untitledRecord')}</Text>
+                <Text type="secondary" className="history-time">
+                  {formatTime(entry.timestamp)}
+                </Text>
+              </Flex>
+              <pre className="history-command">{entry.inputCurl}</pre>
+              {entry.tags && entry.tags.length > 0 && (
+                <Flex gap={4} wrap="wrap">
+                  {entry.tags.map((tag) => (
+                    <Tag key={tag} bordered={false}>
+                      {tag}
+                    </Tag>
+                  ))}
+                </Flex>
+              )}
+            </Flex>
+          </List.Item>
+        )}
+      />
+    );
+  };
+
+  const renderSearch = () => (
+    <Flex vertical gap={16} className="history-search">
+      <Flex gap={8} wrap="wrap">
+        <Input
+          allowClear
+          prefix={<SearchOutlined />}
+          placeholder={t('history.searchPlaceholder')}
+          value={searchText}
+          onChange={(event) => setSearchText(event.target.value)}
+          className="search-input"
+        />
+
+        <Select
+          value={sortBy}
+          onChange={(value) => setSortBy(value)}
+          options={[
+            { value: 'timestamp', label: t('history.sortTimestamp') },
+            { value: 'title', label: t('history.sortTitle') }
+          ]}
+          style={{ width: 140 }}
+        />
+
+        <Segmented
+          value={sortOrder}
+          onChange={(value) => setSortOrder(value as 'asc' | 'desc')}
+          options={[
+            { value: 'desc', label: t('history.sortDesc') },
+            { value: 'asc', label: t('history.sortAsc') }
+          ]}
+        />
+
+        <Checkbox checked={favoriteOnly} onChange={(event) => setFavoriteOnly(event.target.checked)}>
+          {t('history.favoriteOnly')}
+        </Checkbox>
+
+        <Button icon={<ClearOutlined />} onClick={resetFilters}>
+          {t('history.clearFilters')}
+        </Button>
+      </Flex>
+
+      {availableTags.length > 0 && (
+        <>
+          <Divider className="stats-divider" />
+          <Flex gap={8} wrap="wrap" align="center">
+            <Text type="secondary">{t('history.filterByTags')}</Text>
+            {availableTags.map((tag) => {
+              const active = selectedTags.includes(tag);
+              return (
+                <Tag
+                  key={tag}
+                  color={active ? 'green' : undefined}
+                  bordered={!active}
+                  className="tag-chip"
+                  onClick={() =>
+                    setSelectedTags((prev) =>
+                      prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]
+                    )
+                  }
+                >
+                  {tag} ({stats?.tagsCount[tag]})
+                </Tag>
+              );
+            })}
+          </Flex>
+        </>
+      )}
+    </Flex>
+  );
+
+  const renderStats = () => (
+    <Flex vertical gap={16} className="history-stats">
+      {stats ? (
+        <>
+          <Card size="small">
+            <Row gutter={16}>
+              <Col span={8}>
+                <Statistic title={t('history.totalRecords')} value={stats.totalEntries} />
+              </Col>
+              <Col span={8}>
+                <Statistic title={t('history.favoriteRecords')} value={stats.favoriteEntries} />
+              </Col>
+              <Col span={8}>
+                <Statistic title={t('history.tagCount')} value={Object.keys(stats.tagsCount).length} />
+              </Col>
+            </Row>
+          </Card>
+
+          {Object.keys(stats.tagsCount).length > 0 && (
+            <Card size="small" title={t('history.statsTags')}>
+              <Flex vertical gap={8}>
+                {Object.entries(stats.tagsCount)
+                  .sort(([, a], [, b]) => b - a)
+                  .map(([tag, count]) => (
+                    <Flex key={tag} align="center" gap={12}>
+                      <Tag bordered={false}>{tag}</Tag>
+                      <div className="tag-bar-track">
+                        <div
+                          className="tag-bar-fill"
+                          style={{
+                            width: `${(count / Math.max(...Object.values(stats.tagsCount))) * 100}%`
+                          }}
+                        />
+                      </div>
+                      <Text type="secondary">{t('history.tagUsage', { count })}</Text>
+                    </Flex>
+                  ))}
+              </Flex>
+            </Card>
+          )}
+
+          <Card size="small" title={t('history.statsRange')}>
+            <Flex gap={24} wrap="wrap">
+              <Text type="secondary">{t('history.earliest', { time: formatTime(stats.dateRange.earliest) })}</Text>
+              <Text type="secondary">{t('history.latest', { time: formatTime(stats.dateRange.latest) })}</Text>
+            </Flex>
+          </Card>
+        </>
+      ) : (
+        <Text type="secondary">{t('history.loadingStats')}</Text>
+      )}
+    </Flex>
+  );
 
   return (
-    <Box className="history-manager">
-      <Box className="history-header">
-        <Typography variant="h5" component="h2" className="history-title">
-          <HistoryIcon className="title-icon" />
-          {t('history.title')}
-        </Typography>
-
+    <div className="history-manager">
+      <Flex justify="space-between" align="center" wrap="wrap" gap={8} className="panel-toolbar">
+        <Segmented
+          value={tab}
+          onChange={(value) => setTab(value as HistoryTab)}
+          options={[
+            { value: 'records', label: t('tabs.historyRecord') },
+            { value: 'search', label: t('tabs.searchFilter') },
+            { value: 'stats', label: t('tabs.statisticsInfo') }
+          ]}
+        />
         {stats && (
-          <Box className="history-stats">
-            <Chip label={t('history.total', { count: stats.totalEntries })} size="small" />
-            <Chip label={t('history.favorite', { count: stats.favoriteEntries })} size="small" color="primary" />
-            <Chip label={t('history.tags', { count: Object.keys(stats.tagsCount).length })} size="small" color="secondary" />
-          </Box>
+          <Flex gap={8} wrap="wrap">
+            <Tag>{t('history.total', { count: stats.totalEntries })}</Tag>
+            <Tag color="gold">{t('history.favorite', { count: stats.favoriteEntries })}</Tag>
+          </Flex>
         )}
-      </Box>
+      </Flex>
 
-      <Divider className="section-divider" />
+      {tab === 'records' && renderList()}
+      {tab === 'search' && renderSearch()}
+      {tab === 'stats' && renderStats()}
 
-      <Box className="history-tabs">
-        <Tabs value={currentTab} onChange={(_, newValue) => setCurrentTab(newValue)}>
-          <Tab label={t('tabs.historyRecord')} />
-          <Tab label={t('tabs.searchFilter')} />
-          <Tab label={t('tabs.statisticsInfo')} />
-        </Tabs>
-      </Box>
+      <Modal
+        open={!!viewEntry}
+        onCancel={() => setViewEntry(null)}
+        footer={null}
+        width={840}
+        title={t('history.details')}
+      >
+        {viewEntry && (
+          <Flex vertical gap={16}>
+            <Row gutter={16}>
+              <Col span={8}>
+                <Text type="secondary">{t('history.titleField')}</Text>
+                <div>{viewEntry.title || t('history.untitledRecord')}</div>
+              </Col>
+              <Col span={8}>
+                <Text type="secondary">{t('history.sortTimestamp')}</Text>
+                <div>{formatTime(viewEntry.timestamp)}</div>
+              </Col>
+              <Col span={8}>
+                <Text type="secondary">{t('history.favorite')}</Text>
+                <div>{viewEntry.favorite ? '★' : '—'}</div>
+              </Col>
+            </Row>
 
-      <TabPanel value={currentTab} index={0}>
-        <Box className="history-list-section">
-          {loading ? (
-            <Typography>{t('messages.loading')}</Typography>
-          ) : entries.length === 0 ? (
-            <Alert severity="info">{t('messages.noHistory')}</Alert>
-          ) : (
-            <List className="history-list">
-              {entries.map((entry) => (
-                <ListItem key={entry.id} className="history-item">
-                  <ListItemText
-                    primary={
-                      <Box className="history-item-header">
-                        <Typography variant="subtitle1" className="history-title">
-                          {entry.title || t('history.untitledRecord')}
-                        </Typography>
-                        <Box className="history-item-actions">
-                          {entry.favorite && <Star className="favorite-icon" />}
-                          <Typography variant="caption" color="text.secondary">
-                            {formatTime(entry.timestamp)}
-                          </Typography>
-                        </Box>
-                      </Box>
-                    }
-                    secondary={
-                      <Box className="history-item-content">
-                        <Typography variant="body2" className="curl-preview" noWrap>
-                          {entry.inputCurl}
-                        </Typography>
-                        {entry.tags && entry.tags.length > 0 && (
-                          <Box className="history-tags">
-                            {entry.tags.map((tag) => (
-                              <Chip key={tag} label={tag} size="small" variant="outlined" />
-                            ))}
-                          </Box>
-                        )}
-                      </Box>
-                    }
-                  />
-                  <ListItemSecondaryAction>
-                    <Tooltip title={entry.favorite ? '取消收藏' : '添加收藏'}>
-                      <IconButton onClick={() => toggleFavorite(entry)} size="small">
-                        {entry.favorite ? <Favorite color="primary" /> : <FavoriteBorder />}
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="查看详情">
-                      <IconButton onClick={() => openViewDialog(entry)} size="small">
-                        <Visibility />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="编辑">
-                      <IconButton onClick={() => openEditDialog(entry)} size="small">
-                        <Edit />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="删除">
-                      <IconButton 
-                        onClick={() => {
-                          setSelectedEntry(entry);
-                          setDeleteDialogOpen(true);
-                        }} 
-                        size="small"
-                        color="error"
-                      >
-                        <Delete />
-                      </IconButton>
-                    </Tooltip>
-                  </ListItemSecondaryAction>
-                </ListItem>
-              ))}
-            </List>
-          )}
-        </Box>
-      </TabPanel>
-
-      <TabPanel value={currentTab} index={1}>
-        <Box className="search-section">
-          <Box className="search-controls">
-            <TextField
-              fullWidth
-              variant="outlined"
-              placeholder="搜索历史记录..."
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              InputProps={{
-                startAdornment: <Search className="search-icon" />,
-                endAdornment: searchText && (
-                  <IconButton onClick={() => setSearchText('')} size="small">
-                    <Clear />
-                  </IconButton>
-                )
-              }}
-              className="search-field"
-            />
-
-            <Box className="filter-controls">
-              <FormControl size="small" className="sort-control">
-                <InputLabel>排序方式</InputLabel>
-                <Select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as 'timestamp' | 'title')}
-                  label="排序方式"
-                >
-                  <MenuItem value="timestamp">时间</MenuItem>
-                  <MenuItem value="title">标题</MenuItem>
-                </Select>
-              </FormControl>
-
-              <FormControl size="small" className="order-control">
-                <InputLabel>排序顺序</InputLabel>
-                <Select
-                  value={sortOrder}
-                  onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
-                  label="排序顺序"
-                >
-                  <MenuItem value="desc">降序</MenuItem>
-                  <MenuItem value="asc">升序</MenuItem>
-                </Select>
-              </FormControl>
-
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={favoriteOnly}
-                    onChange={(e) => setFavoriteOnly(e.target.checked)}
-                  />
-                }
-                label="仅显示收藏"
-              />
-
-              <Button
-                variant="outlined"
-                onClick={clearSearch}
-                startIcon={<Clear />}
-                size="small"
-              >
-                清空筛选
-              </Button>
-            </Box>
-          </Box>
-
-          {availableTags.length > 0 && (
-            <Box className="tags-section">
-              <Typography variant="subtitle2" gutterBottom>
-                按标签筛选:
-              </Typography>
-              <Box className="tags-chips">
-                {availableTags.map((tag) => (
-                  <Chip
-                    key={tag}
-                    label={`${tag} (${stats?.tagsCount[tag]})`}
-                    variant={selectedTags.includes(tag) ? "filled" : "outlined"}
-                    color={selectedTags.includes(tag) ? "primary" : "default"}
-                    onClick={() => {
-                      if (selectedTags.includes(tag)) {
-                        setSelectedTags(selectedTags.filter(t => t !== tag));
-                      } else {
-                        setSelectedTags([...selectedTags, tag]);
-                      }
-                    }}
-                    size="small"
-                    className="tag-chip"
-                  />
+            {viewEntry.tags && viewEntry.tags.length > 0 && (
+              <Flex gap={4} wrap="wrap">
+                {viewEntry.tags.map((tag) => (
+                  <Tag key={tag} bordered={false}>
+                    {tag}
+                  </Tag>
                 ))}
-              </Box>
-            </Box>
-          )}
-        </Box>
-      </TabPanel>
+              </Flex>
+            )}
 
-      <TabPanel value={currentTab} index={2}>
-        <Box className="stats-section">
-          {stats ? (
-            <Box className="stats-content">
-              <Paper className="stats-card">
-                <Typography variant="h6" gutterBottom>基本统计</Typography>
-                <Box className="stats-grid">
-                  <Box className="stat-item">
-                    <Typography variant="h4" color="primary">{stats.totalEntries}</Typography>
-                    <Typography variant="body2" color="text.secondary">总记录数</Typography>
-                  </Box>
-                  <Box className="stat-item">
-                    <Typography variant="h4" color="secondary">{stats.favoriteEntries}</Typography>
-                    <Typography variant="body2" color="text.secondary">收藏记录</Typography>
-                  </Box>
-                  <Box className="stat-item">
-                    <Typography variant="h4" color="info.main">{Object.keys(stats.tagsCount).length}</Typography>
-                    <Typography variant="body2" color="text.secondary">标签数量</Typography>
-                  </Box>
-                </Box>
-              </Paper>
+            <Flex vertical gap={6}>
+              <Flex justify="space-between" align="center">
+                <Text strong>{t('history.inputCommand')}</Text>
+                <Button type="text" size="small" icon={<CopyOutlined />} onClick={() => copy(viewEntry.inputCurl)} />
+              </Flex>
+              <pre className="preview-code">{viewEntry.inputCurl}</pre>
+            </Flex>
 
-              {Object.keys(stats.tagsCount).length > 0 && (
-                <Paper className="stats-card">
-                  <Typography variant="h6" gutterBottom>标签统计</Typography>
-                  <Box className="tags-stats">
-                    {Object.entries(stats.tagsCount)
-                      .sort(([,a], [,b]) => b - a)
-                      .map(([tag, count]) => (
-                        <Box key={tag} className="tag-stat">
-                          <Chip label={tag} size="small" />
-                          <Typography variant="body2">{count} 次使用</Typography>
-                        </Box>
-                      ))}
-                  </Box>
-                </Paper>
-              )}
+            <Flex vertical gap={6}>
+              <Flex justify="space-between" align="center">
+                <Text strong>{t('history.outputCommand')}</Text>
+                <Button type="text" size="small" icon={<CopyOutlined />} onClick={() => copy(viewEntry.outputCurl)} />
+              </Flex>
+              <pre className="preview-code">{viewEntry.outputCurl}</pre>
+            </Flex>
 
-              {stats.dateRange.earliest && (
-                <Paper className="stats-card">
-                  <Typography variant="h6" gutterBottom>时间范围</Typography>
-                  <Typography variant="body2">
-                    最早记录: {formatTime(stats.dateRange.earliest)}
-                  </Typography>
-                  <Typography variant="body2">
-                    最新记录: {formatTime(stats.dateRange.latest)}
-                  </Typography>
-                </Paper>
-              )}
-            </Box>
-          ) : (
-            <Typography>加载统计信息中...</Typography>
-          )}
-        </Box>
-      </TabPanel>
-
-      {/* 查看详情对话框 */}
-      <Dialog
-        open={viewDialogOpen}
-        onClose={() => setViewDialogOpen(false)}
-        maxWidth="lg"
-        fullWidth
-      >
-        <DialogTitle>历史记录详情</DialogTitle>
-        <DialogContent>
-          {selectedEntry && (
-            <Box className="entry-details">
-              <Box className="detail-section">
-                <Typography variant="h6" gutterBottom>基本信息</Typography>
-                <Typography><strong>标题:</strong> {selectedEntry.title || '未命名'}</Typography>
-                <Typography><strong>时间:</strong> {formatTime(selectedEntry.timestamp)}</Typography>
-                <Typography><strong>收藏:</strong> {selectedEntry.favorite ? '是' : '否'}</Typography>
-                {selectedEntry.tags && selectedEntry.tags.length > 0 && (
-                  <Box>
-                    <Typography><strong>标签:</strong></Typography>
-                    <Box className="detail-tags">
-                      {selectedEntry.tags.map(tag => (
-                        <Chip key={tag} label={tag} size="small" />
-                      ))}
-                    </Box>
-                  </Box>
-                )}
-              </Box>
-
-              <Box className="detail-section">
-                <Box className="curl-section">
-                  <Typography variant="h6" gutterBottom>
-                    输入的 cURL 命令
-                    <IconButton 
-                      onClick={() => copyToClipboard(selectedEntry.inputCurl, '输入命令')}
-                      size="small"
-                    >
-                      <ContentCopy />
-                    </IconButton>
-                  </Typography>
-                  <TextField
-                    multiline
-                    rows={4}
-                    fullWidth
-                    value={selectedEntry.inputCurl}
-                    InputProps={{ readOnly: true }}
-                    variant="outlined"
-                  />
-                </Box>
-
-                <Box className="curl-section">
-                  <Typography variant="h6" gutterBottom>
-                    过滤后的 cURL 命令
-                    <IconButton 
-                      onClick={() => copyToClipboard(selectedEntry.outputCurl, '输出命令')}
-                      size="small"
-                    >
-                      <ContentCopy />
-                    </IconButton>
-                  </Typography>
-                  <TextField
-                    multiline
-                    rows={4}
-                    fullWidth
-                    value={selectedEntry.outputCurl}
-                    InputProps={{ readOnly: true }}
-                    variant="outlined"
-                  />
-                </Box>
-              </Box>
-
-              <Box className="detail-section">
-                <Typography variant="h6" gutterBottom>应用的规则</Typography>
-                {selectedEntry.appliedRules.length > 0 ? (
-                  <Box className="applied-rules">
-                    {selectedEntry.appliedRules.map((ruleId, index) => (
-                      <Chip key={index} label={ruleId} size="small" variant="outlined" />
-                    ))}
-                  </Box>
+            <Flex vertical gap={6}>
+              <Text strong>{t('history.appliedRulesLabel')}</Text>
+              <Flex gap={4} wrap="wrap">
+                {viewEntry.appliedRules.length > 0 ? (
+                  viewEntry.appliedRules.map((ruleId) => (
+                    <Tag key={ruleId} bordered={false}>
+                      {ruleId}
+                    </Tag>
+                  ))
                 ) : (
-                  <Typography color="text.secondary">未应用任何规则</Typography>
+                  <Text type="secondary">{t('history.noAppliedRules')}</Text>
                 )}
-              </Box>
-            </Box>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setViewDialogOpen(false)}>关闭</Button>
-          {onSelectEntry && selectedEntry && (
-            <Button 
-              onClick={() => {
-                onSelectEntry(selectedEntry);
-                setViewDialogOpen(false);
-              }}
-              variant="contained"
-            >
-              使用此记录
-            </Button>
-          )}
-        </DialogActions>
-      </Dialog>
+              </Flex>
+            </Flex>
 
-      {/* 编辑对话框 */}
-      <Dialog
-        open={editDialogOpen}
-        onClose={() => setEditDialogOpen(false)}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>编辑历史记录</DialogTitle>
-        <DialogContent>
-          <Box className="edit-form">
-            <TextField
-              fullWidth
-              label="标题"
-              value={editTitle}
-              onChange={(e) => setEditTitle(e.target.value)}
-              margin="normal"
-              placeholder="为此记录添加标题..."
-            />
-            <TextField
-              fullWidth
-              label="标签"
-              value={editTags}
-              onChange={(e) => setEditTags(e.target.value)}
-              margin="normal"
-              placeholder="用逗号分隔多个标签..."
-              helperText="例如: 测试, API, 开发"
-            />
-          </Box>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setEditDialogOpen(false)}>取消</Button>
-          <Button onClick={saveEdit} variant="contained">保存</Button>
-        </DialogActions>
-      </Dialog>
+            {onSelectEntry && (
+              <Flex justify="flex-end">
+                <Button
+                  type="primary"
+                  onClick={() => {
+                    onSelectEntry(viewEntry);
+                    setViewEntry(null);
+                  }}
+                >
+                  {t('history.useThisRecord')}
+                </Button>
+              </Flex>
+            )}
+          </Flex>
+        )}
+      </Modal>
 
-      {/* 删除确认对话框 */}
-      <Dialog
-        open={deleteDialogOpen}
-        onClose={() => setDeleteDialogOpen(false)}
+      <Modal
+        open={!!editEntry}
+        onCancel={() => setEditEntry(null)}
+        onOk={saveEdit}
+        okText={t('buttons.save')}
+        cancelText={t('buttons.cancel')}
+        title={t('history.editRecord')}
       >
-        <DialogTitle>确认删除</DialogTitle>
-        <DialogContent>
-          <Typography>
-            确定要删除这条历史记录吗？此操作无法撤销。
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDeleteDialogOpen(false)}>取消</Button>
-          <Button 
-            onClick={() => selectedEntry && deleteEntry(selectedEntry.id)}
-            color="error"
-            variant="contained"
-          >
-            删除
-          </Button>
-        </DialogActions>
-      </Dialog>
+        <Flex vertical gap={12}>
+          <Input
+            addonBefore={t('history.titleField')}
+            value={editTitle}
+            onChange={(event) => setEditTitle(event.target.value)}
+            placeholder={t('history.titlePlaceholder')}
+          />
+          <Input
+            addonBefore={t('history.tagsField')}
+            value={editTags}
+            onChange={(event) => setEditTags(event.target.value)}
+            placeholder={t('history.tagsPlaceholder')}
+          />
+          <Text type="secondary">{t('history.tagsHint')}</Text>
+        </Flex>
+      </Modal>
 
-      {/* 消息提示 */}
-      <Snackbar
-        open={!!error}
-        autoHideDuration={6000}
-        onClose={() => setError('')}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      <Modal
+        open={!!deleteEntry}
+        onCancel={() => setDeleteEntry(null)}
+        onOk={confirmDelete}
+        okText={t('buttons.delete')}
+        okButtonProps={{ danger: true }}
+        cancelText={t('buttons.cancel')}
+        title={t('dialogs.confirmDelete')}
       >
-        <Alert onClose={() => setError('')} severity="error">
-          {error}
-        </Alert>
-      </Snackbar>
-
-      <Snackbar
-        open={!!success}
-        autoHideDuration={3000}
-        onClose={() => setSuccess('')}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert onClose={() => setSuccess('')} severity="success">
-          {success}
-        </Alert>
-      </Snackbar>
-    </Box>
+        <Text>{t('history.confirmDelete')}</Text>
+      </Modal>
+    </div>
   );
 };
 

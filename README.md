@@ -200,4 +200,4 @@ Apache License 2.0. See [LICENSE](LICENSE).
 
 ## Acknowledgments
 
-Built with React 19, TypeScript, Vite, and Material UI. Internationalization by i18next. Deployed on GitHub Pages.
+Built with React 19, TypeScript, Vite, and Ant Design. Internationalization by i18next. Deployed on GitHub Pages.
