@@ -3,8 +3,10 @@ import { Table, Tag, Switch, Typography, Tooltip, Button, Space, Dropdown, Empty
 import type { MenuProps } from 'antd';
 import { EditOutlined, DeleteOutlined, MoreOutlined } from '@ant-design/icons';
 import type { FilterRule } from '../../types/filterRules';
-import { FilterAction, FilterTarget, MatchMode } from '../../types/filterRules';
+import type { FilterAction, FilterTarget, MatchMode } from '../../types/filterRules';
 import { useTranslation } from 'react-i18next';
+import { actionColor, actionLabel, matchModeLabel, priorityTone, targetLabel } from './ruleLabels';
+import RuleCardList from './RuleCardList';
 
 const { Text } = Typography;
 
@@ -13,48 +15,16 @@ interface RuleListProps {
   onEdit: (rule: FilterRule) => void;
   onDelete: (ruleId: string) => void;
   onToggle: (ruleId: string) => void;
+  /** 窄屏下改为卡片列表：表格在手机上会被挤成一字一行 */
+  compact?: boolean;
 }
 
 /**
- * 规则表格：一屏能扫完所有规则的关键字段，动作用标签区分、优先级用进度条表示
+ * 规则列表：一屏能扫完所有规则的关键字段，动作用标签区分、优先级用进度条表示。
+ * compact 为真时（小屏）渲染卡片，字段与配色和表格一致。
  */
-const RuleList: React.FC<RuleListProps> = ({ rules, onEdit, onDelete, onToggle }) => {
+const RuleList: React.FC<RuleListProps> = ({ rules, onEdit, onDelete, onToggle, compact }) => {
   const { t } = useTranslation();
-
-  const actionLabel = (action: FilterAction) =>
-    ({
-      [FilterAction.DELETE]: t('actions.delete'),
-      [FilterAction.DELETE_ALL]: t('actions.deleteAll'),
-      [FilterAction.KEEP]: t('actions.keep'),
-      [FilterAction.KEEP_ALL]: t('actions.keepAll')
-    })[action];
-
-  const targetLabel = (target: FilterTarget) =>
-    ({
-      [FilterTarget.HEADERS]: t('targets.headers'),
-      [FilterTarget.QUERY_PARAMS]: t('targets.queryParams'),
-      [FilterTarget.FORM_DATA]: t('targets.formData'),
-      [FilterTarget.JSON_BODY]: t('targets.jsonBody')
-    })[target];
-
-  const matchModeLabel = (mode: MatchMode) =>
-    ({
-      [MatchMode.EXACT]: t('matchModes.exact'),
-      [MatchMode.CONTAINS]: t('matchModes.contains'),
-      [MatchMode.STARTS_WITH]: t('matchModes.startsWith'),
-      [MatchMode.ENDS_WITH]: t('matchModes.endsWith'),
-      [MatchMode.REGEX]: t('matchModes.regex')
-    })[mode];
-
-  const actionColor = (action: FilterAction) =>
-    action === FilterAction.DELETE || action === FilterAction.DELETE_ALL ? 'red' : 'green';
-
-  const priorityTone = (priority: number) => {
-    if (priority >= 80) return '#c2413a';
-    if (priority >= 60) return '#c07a1a';
-    if (priority >= 40) return '#2f6f9e';
-    return '#2f9e44';
-  };
 
   if (rules.length === 0) {
     return (
@@ -65,6 +35,10 @@ const RuleList: React.FC<RuleListProps> = ({ rules, onEdit, onDelete, onToggle }
   }
 
   const sortedRules = [...rules].sort((a, b) => b.priority - a.priority);
+
+  if (compact) {
+    return <RuleCardList rules={sortedRules} onEdit={onEdit} onDelete={onDelete} onToggle={onToggle} />;
+  }
 
   const buildMenu = (rule: FilterRule): MenuProps['items'] => [
     {
@@ -88,6 +62,7 @@ const RuleList: React.FC<RuleListProps> = ({ rules, onEdit, onDelete, onToggle }
       rowKey="id"
       size="small"
       pagination={false}
+      scroll={{ x: 880 }}
       dataSource={sortedRules}
       rowClassName={(rule) => (rule.enabled ? '' : 'rule-row-disabled')}
       columns={[
@@ -113,19 +88,19 @@ const RuleList: React.FC<RuleListProps> = ({ rules, onEdit, onDelete, onToggle }
           title: t('rules.action'),
           dataIndex: 'action',
           width: 100,
-          render: (action: FilterAction) => <Tag color={actionColor(action)}>{actionLabel(action)}</Tag>
+          render: (action: FilterAction) => <Tag color={actionColor(action)}>{actionLabel(action, t)}</Tag>
         },
         {
           title: t('rules.target'),
           dataIndex: 'target',
           width: 110,
-          render: (target: FilterTarget) => <Text>{targetLabel(target)}</Text>
+          render: (target: FilterTarget) => <Text>{targetLabel(target, t)}</Text>
         },
         {
           title: t('rules.matchMode'),
           dataIndex: 'matchMode',
           width: 100,
-          render: (mode: MatchMode) => <Text type="secondary">{matchModeLabel(mode)}</Text>
+          render: (mode: MatchMode) => <Text type="secondary">{matchModeLabel(mode, t)}</Text>
         },
         {
           title: t('rules.matchValue'),

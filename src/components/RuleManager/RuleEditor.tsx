@@ -68,10 +68,10 @@ const RuleEditor: React.FC<RuleEditorProps> = ({ rule, onSave, onCancel }) => {
   return (
     <Flex vertical gap={8} className="rule-editor">
       {(touched || validation.errors.some((e) => !e.includes('需要指定匹配值'))) && validation.errors.length > 0 && (
-        <Alert type="error" showIcon message={validation.errors.join('; ')} />
+        <Alert type="error" showIcon title={validation.errors.join('; ')} />
       )}
       {validation.warnings.length > 0 && (
-        <Alert type="warning" showIcon message={validation.warnings.join('; ')} />
+        <Alert type="warning" showIcon title={validation.warnings.join('; ')} />
       )}
 
       <Divider titlePlacement="start" plain>

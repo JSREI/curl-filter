@@ -1,16 +1,70 @@
 /* 全局：Ant Design 承载布局，这里只保留页面级排版与少量定制组件 */
 
 :root {
-  --app-bg: #eef2f0;
+  /* 中性色带一点绿偏，和品牌绿同源；所有层级都由这几个变量推导 */
+  --app-bg: #f5f8f6;
+  --app-bg-accent: #eaf4ef;
   --app-surface: #ffffff;
-  --app-border: #dbe3df;
-  --app-ink: #16211d;
-  --app-muted: #5d6b66;
+  --app-surface-sunken: #f3f7f5;
+  --app-border: #dde6e1;
+  --app-border-strong: #c9d6d0;
+  --app-ink: #14201b;
+  --app-ink-soft: #3c4a44;
+  --app-muted: #5f6d67;
+  --app-faint: #8a9791;
   --app-accent: #0f8f63;
-  --app-accent-soft: #e3f3ec;
-  --app-code-bg: #f1f5f3;
-  --app-radius: 10px;
+  --app-accent-hover: #0c7a55;
+  --app-accent-soft: #e4f4ec;
+  --app-accent-strong: #0a6447;
+  --app-code-bg: #f4f7f5;
+  --app-danger: #b43a33;
+  --app-danger-soft: #fbecea;
+  --app-warning: #a86a12;
+  --app-track: #e8eeea;
+  --app-star: #d48806;
+  --app-mono-bg: #10201a;
+  --app-mono-ink: #d9f2e6;
+  --app-priority-high: #c2413a;
+  --app-priority-mid-high: #c07a1a;
+  --app-priority-mid: #2f6f9e;
+  --app-priority-low: #2f9e44;
+  --app-radius: 12px;
+  --app-radius-sm: 8px;
+  --app-shadow: 0 1px 2px rgba(20, 32, 27, 0.06), 0 6px 18px -10px rgba(20, 32, 27, 0.18);
+  --app-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: light;
+}
+
+/* 深色：底、面、线、墨整体下移一档，强调色提亮到 #1fae7e 与 antd 深色算法一致 */
+:root[data-theme='dark'] {
+  --app-bg: #0f1513;
+  --app-bg-accent: #16211d;
+  --app-surface: #161e1b;
+  --app-surface-sunken: #1a2420;
+  --app-border: #2a3733;
+  --app-border-strong: #3a4a44;
+  --app-ink: #e7efe9;
+  --app-ink-soft: #c2cfc8;
+  --app-muted: #94a49c;
+  --app-faint: #6f8078;
+  --app-accent: #1fae7e;
+  --app-accent-hover: #2bc492;
+  --app-accent-soft: #163126;
+  --app-accent-strong: #7fe0b6;
+  --app-code-bg: #131b18;
+  --app-danger: #e5675f;
+  --app-danger-soft: #33201e;
+  --app-warning: #d8962b;
+  --app-track: #2a3733;
+  --app-star: #e2a63d;
+  --app-mono-bg: #0b1210;
+  --app-mono-ink: #b8e6cd;
+  --app-priority-high: #e5675f;
+  --app-priority-mid-high: #d8962b;
+  --app-priority-mid: #5b9bd5;
+  --app-priority-low: #4caf6a;
+  --app-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 22px -12px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
 }
 
 *,
@@ -31,29 +85,29 @@ body {
   min-height: 100vh;
 }
 
-/* 应用外壳：顶部品牌条 + 内容区 */
+/* 应用外壳：顶部柔和绿光 + 底部留白 */
 .app-shell {
   min-height: 100vh;
   background:
-    radial-gradient(1200px 420px at 50% -10%, #e7f3ee 0%, rgba(231, 243, 238, 0) 70%),
+    radial-gradient(1100px 380px at 50% -12%, var(--app-bg-accent) 0%, transparent 72%),
     var(--app-bg);
 }
 
 .workspace {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 24px 20px 64px;
+  padding: 28px 24px 72px;
 }
 
-/* 页头 */
+/* ---------- 页头 ---------- */
 .masthead {
-  padding: 8px 0 20px;
+  padding: 4px 0 22px;
 }
 
 .brand {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
   min-width: 0;
 }
@@ -62,58 +116,181 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   flex: none;
-  border-radius: 12px;
-  background: var(--app-accent);
+  border-radius: 13px;
+  background: linear-gradient(150deg, var(--app-accent) 0%, var(--app-accent-strong) 100%);
   color: #fff;
-  font-size: 22px;
-  box-shadow: 0 6px 16px rgba(15, 143, 99, 0.24);
+  font-size: 21px;
+  box-shadow: 0 8px 20px -8px rgba(15, 143, 99, 0.55);
+}
+
+.brand-text {
+  min-width: 0;
+  max-width: 64ch;
 }
 
 .brand-title {
   margin: 0 !important;
-  line-height: 1.2 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.01em;
+}
+
+.brand-tagline {
+  font-size: 12.5px;
+  color: var(--app-muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
 }
 
 .brand-subtitle {
   display: block;
-  max-width: 60ch;
-  line-height: 1.5;
+  margin-top: 2px;
+  line-height: 1.55;
+  font-size: 13px;
 }
 
 .masthead-actions {
   margin-left: auto;
 }
 
-/* 动作条 */
+.agent-entry {
+  border-color: var(--app-border-strong);
+}
+
+/* ---------- 空状态引导 ---------- */
+.share-banner {
+  margin-bottom: 16px;
+  border-radius: var(--app-radius-sm);
+}
+
+.share-banner .ant-alert-message {
+  font-weight: 600;
+}
+
+.onboarding {
+  margin-bottom: 20px;
+}
+
+.onboarding .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.onboarding-head {
+  max-width: 68ch;
+}
+
+.onboarding-title {
+  margin: 0 !important;
+}
+
+/* 卡片用 flex 而非 grid：换行后最后一行保持自然宽度、左对齐，不会被拉成大块空白 */
+.onboarding-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.onboarding-card {
+  flex: 1 1 218px;
+  max-width: 320px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface-sunken);
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.onboarding-card:hover {
+  border-color: var(--app-border-strong);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+}
+
+.onboarding-card-active {
+  border-color: var(--app-accent);
+  background: var(--app-accent-soft);
+  box-shadow: 0 0 0 1px var(--app-accent) inset;
+}
+
+.onboarding-badge {
+  position: absolute;
+  top: -9px;
+  left: 14px;
+  margin: 0;
+  font-size: 11px;
+}
+
+.onboarding-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--app-surface);
+  color: var(--app-accent);
+  border: 1px solid var(--app-border);
+}
+
+.onboarding-card-desc {
+  font-size: 12.5px;
+  line-height: 1.5;
+  min-height: 3em;
+}
+
+/* 卡片标题已写明模板名，按钮只需短文案；留出弹性宽度避免被长名称撑破 */
+.onboarding-card-cta {
+  flex: none;
+  max-width: 100%;
+}
+
+.onboarding-card-foot {
+  margin-top: auto;
+}
+
+.onboarding-foot {
+  padding-top: 4px;
+  border-top: 1px dashed var(--app-border);
+}
+
+/* ---------- 动作条 ---------- */
 .action-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 16px;
-  margin-bottom: 20px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
   border-radius: var(--app-radius);
+  box-shadow: var(--app-shadow);
 }
 
 .action-bar-status {
   align-items: center;
 }
 
-/* 双栏编辑器 */
+/* ---------- 双栏编辑器 ---------- */
 .editor-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
+  gap: 18px;
   align-items: start;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .editor-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -123,75 +300,244 @@ body {
   min-width: 0;
   border: 1px solid var(--app-border) !important;
   border-radius: var(--app-radius) !important;
-  box-shadow: 0 1px 2px rgba(22, 33, 29, 0.04) !important;
+  box-shadow: var(--app-shadow) !important;
+  overflow: hidden;
 }
 
 .panel .ant-card-head {
   border-bottom: 1px solid var(--app-border);
-  min-height: 46px;
+  min-height: 48px;
+  padding: 0 18px;
+}
+
+.panel .ant-card-head-title {
+  padding: 12px 0;
 }
 
 .panel .ant-card-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 16px 18px 18px;
+}
+
+.stepper-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .curl-textarea {
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  font-family: var(--app-mono) !important;
   font-size: 13px !important;
-  line-height: 1.65 !important;
+  line-height: 1.7 !important;
   background: var(--app-code-bg) !important;
-  border-radius: 8px !important;
+  border-radius: var(--app-radius-sm) !important;
+  tab-size: 2;
 }
 
-.curl-textarea.ant-input-disabled,
-.curl-textarea[readonly] {
+.curl-textarea.output-textarea {
   color: var(--app-ink);
 }
 
 .input-alert {
-  border-radius: 8px;
+  border-radius: var(--app-radius-sm);
+}
+
+.paste-hint {
+  padding: 0 2px;
 }
 
 .panel-footer {
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
 .hint {
   font-size: 12.5px;
 }
 
-/* 输出统计 */
+/* ---------- 结果摘要 ---------- */
 .result-summary {
-  padding: 4px 4px 0;
-}
-
-.result-summary .ant-statistic-title {
-  font-size: 12px;
-  color: var(--app-muted);
-  margin-bottom: 2px;
-}
-
-.result-summary .ant-statistic-content {
-  font-variant-numeric: tabular-nums;
-  color: var(--app-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 2px 0;
 }
 
 .summary-divider {
-  margin: 4px 0 !important;
+  margin: 2px 0 4px !important;
+}
+
+.summary-line {
+  padding: 0 2px;
+}
+
+.summary-chip {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-preview-link {
+  align-self: flex-start;
+  padding: 0;
+  height: auto;
+}
+
+.change-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 0 0;
+}
+
+.change-collapse .ant-collapse-header {
+  padding: 6px 8px !important;
+  border-radius: var(--app-radius-sm);
+}
+
+.change-collapse .ant-collapse-header:hover {
+  background: var(--app-surface-sunken);
+}
+
+.change-group {
+  padding: 2px 8px 8px;
+}
+
+.change-group-label {
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.change-chip {
+  margin: 0;
+  font-family: var(--app-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  background: var(--app-accent-soft);
+  color: var(--app-accent-strong);
+}
+
+.change-chip-removed {
+  background: var(--app-danger-soft);
+  color: var(--app-danger);
+  text-decoration: line-through;
+  text-decoration-color: currentColor;
+}
+
+.change-chip-icon {
+  margin-right: 4px;
+  font-size: 10px;
+}
+
+.change-unchanged {
+  padding: 2px 4px;
+}
+
+.change-hint {
+  padding: 0 4px;
 }
 
 .empty-state {
-  padding: 32px 0 40px;
+  padding: 40px 0 48px;
 }
 
-/* 页脚 */
+/* ---------- 页脚 ---------- */
 .footer-note {
   margin-top: 32px !important;
+  margin-bottom: 0 !important;
   color: var(--app-muted) !important;
   font-size: 12.5px;
   text-align: center;
+}
+
+/* ---------- 分享链接弹窗 ---------- */
+.share-url {
+  font-family: var(--app-mono) !important;
+  font-size: 11.5px !important;
+  line-height: 1.6 !important;
+  word-break: break-all;
+  background: var(--app-code-bg) !important;
+}
+
+.share-intro .ant-alert-message,
+.share-intro {
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+/* ---------- Agent 抽屉 ---------- */
+.agent-drawer .ant-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.agent-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.agent-panel {
+  margin-top: 4px;
+}
+
+.agent-intro {
+  font-size: 13px !important;
+  line-height: 1.65;
+  margin: 0 !important;
+}
+
+.agent-code {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  background: var(--app-mono-bg);
+  color: var(--app-mono-ink);
+  border-radius: var(--app-radius-sm);
+  font-family: var(--app-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre;
+}
+
+.agent-roadmap {
+  padding-top: 16px;
+  border-top: 1px dashed var(--app-border);
+}
+
+/* Steps 步骤标题是整句说明，需要允许换行并与序号左对齐 */
+.agent-drawer .ant-steps-item-title {
+  white-space: normal !important;
+  line-height: 1.55 !important;
+  font-size: 13px;
+}
+
+.agent-drawer .ant-steps-item-icon {
+  margin-top: 2px;
+}
+
+.agent-roadmap h5 {
+  margin: 0 !important;
+}
+
+.agent-roadmap-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.6;
 }
 
 /* ---------- 规则管理 ---------- */
@@ -201,7 +547,7 @@ body {
 
 .rules-tip {
   margin-bottom: 16px;
-  border-radius: 8px;
+  border-radius: var(--app-radius-sm);
 }
 
 .rules-table .ant-table-thead > tr > th {
@@ -211,6 +557,42 @@ body {
 
 .rule-row-disabled {
   opacity: 0.55;
+}
+
+/* 窄屏规则卡片：与桌面表格共用同一套配色 */
+.rule-cards {
+  padding: 2px 0;
+}
+
+.rule-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 12px 10px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface);
+}
+
+.rule-card-disabled {
+  opacity: 0.6;
+}
+
+.rule-card-head {
+  min-width: 0;
+}
+
+.rule-card-title {
+  min-width: 0;
+}
+
+.rule-card-value {
+  font-size: 11.5px;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rule-desc {
@@ -233,7 +615,7 @@ body {
   min-width: 0;
   height: 6px;
   border-radius: 999px;
-  background: #e8eeea;
+  background: var(--app-track);
   overflow: hidden;
 }
 
@@ -256,7 +638,46 @@ body {
 }
 
 .rules-stats {
-  padding: 8px 4px;
+  padding: 4px 0;
+}
+
+.stat-tile .ant-statistic-title {
+  font-size: 12.5px;
+}
+
+.stat-tile .ant-statistic-content {
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-tile-accent .ant-statistic-content {
+  color: var(--app-accent);
+}
+
+.stats-dist-label {
+  flex: 0 0 92px;
+  font-size: 12.5px;
+}
+
+.stats-dist-track {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--app-track);
+  overflow: hidden;
+}
+
+.stats-dist-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+.stats-dist-count {
+  width: 28px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
 }
 
 .stats-divider {
@@ -280,6 +701,10 @@ body {
 /* 模板选择 */
 .template-selector .ant-card {
   border-radius: 8px;
+}
+
+.template-section-title {
+  margin: 0 0 2px !important;
 }
 
 .template-cards {
@@ -350,7 +775,7 @@ body {
   overflow: auto;
   background: var(--app-code-bg);
   border-radius: 8px;
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--app-mono);
   font-size: 12.5px;
   line-height: 1.6;
   white-space: pre-wrap;
@@ -376,12 +801,73 @@ body {
   padding: 12px 4px;
 }
 
+/* 历史记录条目：正文 + 右侧动作，窄屏时动作换到下方 */
+.history-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.history-item:last-child {
+  border-bottom: none;
+}
+
+.history-item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.history-item-actions {
+  flex: none;
+}
+
+@media (max-width: 720px) {
+  .history-item {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .history-item-actions {
+    align-self: flex-end;
+  }
+}
+
+/* 模板规则清单：用小卡片条目代替 List，深色下也能看清分隔 */
+.template-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.template-rules-header {
+  font-size: 12.5px;
+}
+
+.template-rules-body {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  overflow: hidden;
+}
+
+.template-rule-item {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.template-rule-item:last-child {
+  border-bottom: none;
+}
+
 .history-command {
   margin: 0;
   padding: 8px 10px;
   background: var(--app-code-bg);
   border-radius: 6px;
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--app-mono);
   font-size: 12px;
   line-height: 1.5;
   color: var(--app-muted);
@@ -396,7 +882,7 @@ body {
 }
 
 .star-on {
-  color: #d48806;
+  color: var(--app-star);
 }
 
 .history-search .search-input {
@@ -412,7 +898,7 @@ body {
   flex: 1;
   min-width: 0;
   height: 6px;
-  background: #e8eeea;
+  background: var(--app-track);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -423,21 +909,116 @@ body {
   border-radius: 999px;
 }
 
-/* 小屏 */
-@media (max-width: 640px) {
+/* ---------- 小屏 ---------- */
+@media (max-width: 720px) {
   .workspace {
-    padding: 16px 14px 48px;
+    padding: 18px 14px 48px;
+  }
+
+  /* 手机上把 logo 与标题放在一行、操作按钮另起一行，减少竖向占用 */
+  .masthead .ant-flex {
+    row-gap: 10px;
+  }
+
+  .brand {
+    flex: 1 1 auto;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
   }
 
   .masthead-actions {
     margin-left: 0;
+    width: 100%;
+    justify-content: flex-end;
   }
 
   .brand-subtitle {
     display: none;
   }
 
+  .brand-tagline {
+    display: none;
+  }
+
   .action-bar {
-    padding: 10px 12px;
+    padding: 8px 10px;
+  }
+
+  /* 小屏操作条：按钮自然宽度左对齐换行，状态标签贴左，避免中间空一大块 */
+  .action-bar-actions,
+  .action-bar-status {
+    width: 100%;
+  }
+
+  .action-bar-status {
+    margin-top: 8px;
+  }
+
+  .onboarding-card {
+    max-width: none;
+  }
+
+  .panel .ant-card-body {
+    padding: 12px 12px 14px;
+  }
+}
+
+/* ---------- 深色模式下的细节修正 ---------- */
+
+/* 浅色时表格头是浅灰绿；深色下 antd 自带的面色即可，不用额外覆盖 */
+:root[data-theme='dark'] .rules-table .ant-table-thead > tr > th {
+  background: transparent;
+}
+
+/* 深色里代码块的底比页面还深一档，加一条细边让边界清楚 */
+:root[data-theme='dark'] .curl-textarea,
+:root[data-theme='dark'] .preview-code,
+:root[data-theme='dark'] .history-command,
+:root[data-theme='dark'] .share-url {
+  border-color: var(--app-border) !important;
+}
+
+/* 深色下模糊光晕会显得脏，收敛到很淡的一层 */
+:root[data-theme='dark'] .app-shell {
+  background:
+    radial-gradient(1100px 380px at 50% -12%, var(--app-bg-accent) 0%, transparent 70%),
+    var(--app-bg);
+}
+
+/* ---------- 滚动条：让长命令/长列表在深色下也看得清 ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--app-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--app-border-strong);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- 减少动效：尊重系统的「减少动态效果」 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }

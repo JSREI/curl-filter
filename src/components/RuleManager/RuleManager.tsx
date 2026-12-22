@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Alert, Button, Divider, Flex, Tabs, Typography, message } from 'antd';
+import { Alert, Button, Flex, Tabs } from 'antd';
 import {
   DownloadOutlined,
   PlusOutlined,
@@ -10,13 +10,15 @@ import {
 import type { FilterRule, RuleTemplate } from '../../types/filterRules';
 import { storageManager, saveRules, loadRules } from '../../utils/ruleStorage';
 import { validateRules, createDefaultRule } from '../../utils/ruleValidation';
-import { BUILT_IN_TEMPLATES } from '../../utils/ruleTemplates';
+import { BUILT_IN_TEMPLATES, instantiateTemplate } from '../../utils/ruleTemplates';
 import { useTranslation } from 'react-i18next';
 import RuleList from './RuleList';
 import RuleEditor from './RuleEditor';
+import RuleStatsPanel from './RuleStatsPanel';
 import TemplateSelector from './TemplateSelector';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useAppMessage } from '../../hooks/useAppMessage';
 
-const { Text } = Typography;
 
 interface RuleManagerProps {
   onRulesChange?: (rules: FilterRule[]) => void;
@@ -27,6 +29,9 @@ interface RuleManagerProps {
  */
 const RuleManager: React.FC<RuleManagerProps> = ({ onRulesChange }) => {
   const { t } = useTranslation();
+  const message = useAppMessage();
+  // 规则表格在小屏会挤成一字一行，切到卡片布局
+  const compact = useMediaQuery('(max-width: 720px)');
 
   const [rules, setRules] = useState<FilterRule[]>([]);
   const [selectedRule, setSelectedRule] = useState<FilterRule | null>(null);
@@ -48,7 +53,7 @@ const RuleManager: React.FC<RuleManagerProps> = ({ onRulesChange }) => {
       console.error('加载规则失败:', error);
       message.error(t('messages.loadFailed'));
     }
-  }, [onRulesChange, t]);
+  }, [onRulesChange, t, message]);
 
   useEffect(() => {
     loadRulesFromStorage();
@@ -73,7 +78,7 @@ const RuleManager: React.FC<RuleManagerProps> = ({ onRulesChange }) => {
         return false;
       }
     },
-    [onRulesChange, t]
+    [onRulesChange, t, message]
   );
 
   const handleAddRule = () => {
@@ -118,13 +123,7 @@ const RuleManager: React.FC<RuleManagerProps> = ({ onRulesChange }) => {
   };
 
   const handleApplyTemplate = (template: RuleTemplate) => {
-    const now = new Date().toISOString();
-    const templateRules: FilterRule[] = template.rules.map((rule, index) => ({
-      ...rule,
-      id: `template_${template.id}_${Date.now()}_${index}`,
-      createdAt: now,
-      updatedAt: now
-    }));
+    const templateRules = instantiateTemplate(template);
 
     persist(templateRules).then((ok) => {
       if (ok) {
@@ -214,7 +213,7 @@ const RuleManager: React.FC<RuleManagerProps> = ({ onRulesChange }) => {
           type="info"
           showIcon
           className="rules-tip"
-          message={t('rules.empty')}
+          title={t('rules.empty')}
           action={
             <Button size="small" onClick={() => setIsTemplateOpen(true)}>
               {t('buttons.applyTemplate')}
@@ -248,6 +247,7 @@ const RuleManager: React.FC<RuleManagerProps> = ({ onRulesChange }) => {
               children: (
                 <RuleList
                   rules={rules}
+                  compact={compact}
                   onEdit={handleEditRule}
                   onDelete={handleDeleteRule}
                   onToggle={handleToggleRule}
@@ -257,22 +257,7 @@ const RuleManager: React.FC<RuleManagerProps> = ({ onRulesChange }) => {
             {
               key: 'stats',
               label: t('tabs.ruleStatistics'),
-              children: (
-                <div className="rules-stats">
-                  <Divider className="stats-divider" />
-                  <Flex gap={32} wrap="wrap">
-                    <div>
-                      <Text type="secondary">{t('rules.totalRules', { total: rules.length })}</Text>
-                    </div>
-                    <div>
-                      <Text>{t('rules.enabled', { count: rules.filter((r) => r.enabled).length })}</Text>
-                    </div>
-                    <div>
-                      <Text>{t('rules.disabled', { count: rules.filter((r) => !r.enabled).length })}</Text>
-                    </div>
-                  </Flex>
-                </div>
-              )
+              children: <RuleStatsPanel rules={rules} />
             }
           ]}
         />

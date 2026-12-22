@@ -136,7 +136,7 @@ const RulePreview: React.FC<RulePreviewProps> = ({ curlCommand, rules }) => {
   ];
 
   if (error) {
-    return <Alert type="error" showIcon message={error} />;
+    return <Alert type="error" showIcon title={error} />;
   }
 
   if (!originalContext || !filterResult) {
@@ -153,7 +153,7 @@ const RulePreview: React.FC<RulePreviewProps> = ({ curlCommand, rules }) => {
       <Alert
         type={filterResult.appliedRules.length > 0 ? 'success' : 'warning'}
         showIcon
-        message={t('rules.appliedRules', { count: filterResult.appliedRules.length })}
+        title={t('rules.appliedRules', { count: filterResult.appliedRules.length })}
       />
 
       <Row gutter={16}>

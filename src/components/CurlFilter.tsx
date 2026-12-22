@@ -1,43 +1,45 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  Divider,
-  Empty,
-  Flex,
-  Input,
-  Space,
-  Statistic,
-  Tag,
-  Tooltip,
-  Typography,
-  Modal,
-  message
-} from 'antd';
+import { Alert, Button, Card, Divider, Empty, Flex, Input, Modal, Space, Tag, Tooltip, Typography } from 'antd';
 import {
   ClearOutlined,
   CopyOutlined,
+  DownloadOutlined,
   ExperimentOutlined,
   FilterOutlined,
   HistoryOutlined,
+  LinkOutlined,
   SettingOutlined,
   ThunderboltOutlined
 } from '@ant-design/icons';
-import GitHubIcon from './GitHubIcon';
-import LanguageSwitcher from './LanguageSwitcher';
-import { parseCurl } from '../utils/curlParser';
+import AppHeader from './AppHeader';
+import OnboardingPanel from './OnboardingPanel';
+import ChangeSummaryPanel from './ChangeSummaryPanel';
+import AgentDrawer from './AgentDrawer';
+import ShareLinkDialog from './ShareLinkDialog';
+import { parseCurl, type ParsedCurl } from '../utils/curlParser';
 import { buildCurlFromParsed } from '../utils/curlBuilder';
 import { FilterEngine } from '../utils/filterEngine';
-import type { FilterRule, FilterContext, FilterResult } from '../types/filterRules';
-import { loadRules } from '../utils/ruleStorage';
+import type { FilterRule, FilterContext, FilterResult, ExportedRule } from '../types/filterRules';
+import { loadRules, saveRules } from '../utils/ruleStorage';
 import { saveHistoryEntry } from '../utils/indexedDBStorage';
+import { BUILT_IN_TEMPLATES, instantiateTemplate } from '../utils/ruleTemplates';
+import { templateTitle } from '../utils/templateLabels';
+import { buildChangeSummary } from '../utils/changeSummary';
+import {
+  decodeShareLink,
+  isShareLink,
+  rulesFingerprint,
+  sanitizeSharedRules,
+  ShareLinkError
+} from '../utils/shareState';
 import RuleManager from './RuleManager/RuleManager';
 import RulePreview from './RuleManager/RulePreview';
 import HistoryManager from './HistoryManager/HistoryManager';
 import { useTranslation } from 'react-i18next';
+import { useAppMessage } from '../hooks/useAppMessage';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 
-const { Text, Title, Paragraph } = Typography;
+const { Text, Paragraph } = Typography;
 
 /** 一键示例：覆盖常见的浏览器噪音头，便于立刻看到效果 */
 const EXAMPLE_CURL = `curl 'https://api.example.com/users?page=1&limit=10&utm_source=web' \\
@@ -57,13 +59,24 @@ const EXAMPLE_CURL = `curl 'https://api.example.com/users?page=1&limit=10&utm_so
   -H 'sec-fetch-site: cross-site' \\
   -H 'user-agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36'`;
 
+/** 原始站点地址（含 GitHub Pages 的 /curl-filter/ 子路径），用来拼接分享链接 */
+const SITE_BASE_URL = `${window.location.origin}${import.meta.env.BASE_URL}`;
+
 interface ValidationState {
   status: 'error' | 'warning' | 'success';
   message: string;
 }
 
+interface ShareLinkBanner {
+  /** 链接里只有命令时提示「已载入命令」，带着规则时让用户决定是否替换本地规则 */
+  kind: 'command' | 'rules';
+  count: number;
+  incoming: ExportedRule[];
+}
+
 const CurlFilter: React.FC = () => {
   const { t } = useTranslation();
+  const message = useAppMessage();
 
   const [inputCurl, setInputCurl] = useState('');
   const [outputCurl, setOutputCurl] = useState('');
@@ -71,11 +84,18 @@ const CurlFilter: React.FC = () => {
   const [rules, setRules] = useState<FilterRule[]>([]);
   const [filterEngine] = useState<FilterEngine>(() => new FilterEngine());
   const [filterResult, setFilterResult] = useState<FilterResult | null>(null);
+  const [parsedForSummary, setParsedForSummary] = useState<ParsedCurl | null>(null);
+
   const [isRuleManagerOpen, setIsRuleManagerOpen] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isHistoryManagerOpen, setIsHistoryManagerOpen] = useState(false);
+  const [isAgentOpen, setIsAgentOpen] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [shareBanner, setShareBanner] = useState<ShareLinkBanner | null>(null);
 
   const debounceTimerRef = useRef<number | null>(null);
+  // 程序设置输入框（分享链接 / 历史记录）后需要自动过滤一次，等规则加载完成后再执行
+  const pendingAutoFilterRef = useRef(false);
 
   const enabledRuleCount = useMemo(
     () => (Array.isArray(rules) ? rules.filter((rule) => rule.enabled).length : 0),
@@ -87,11 +107,13 @@ const CurlFilter: React.FC = () => {
       const loadedRules = await loadRules();
       setRules(loadedRules);
       filterEngine.setRules(loadedRules);
+      return loadedRules;
     } catch (error) {
       console.error('加载过滤规则失败:', error);
       message.error(t('messages.loadFailed'));
+      return [];
     }
-  }, [filterEngine, t]);
+  }, [filterEngine, t, message]);
 
   useEffect(() => {
     loadFilterRules();
@@ -101,6 +123,11 @@ const CurlFilter: React.FC = () => {
     (value: string) => {
       const trimmed = value.trim();
       if (!trimmed) {
+        setValidation(null);
+        return;
+      }
+      if (isShareLink(trimmed)) {
+        // 链接会被单独解析，这里不当作 cURL 报错
         setValidation(null);
         return;
       }
@@ -149,14 +176,17 @@ const CurlFilter: React.FC = () => {
       });
 
       setFilterResult(result);
+      setParsedForSummary(parsed);
       setOutputCurl(rebuilt);
+
       // 自动过滤静默完成，只有手动点击时才提示，避免输入过程中反复弹窗
       if (writeHistory) {
-        message.success(t('messages.filterComplete', { count: result.appliedRules.length }));
-      }
-
-      // 自动过滤不写历史，避免输入过程中刷屏
-      if (writeHistory) {
+        const summary = buildChangeSummary(parsed, result);
+        message.success(
+          summary.changed
+            ? t('summary.removed', { count: summary.removedCount })
+            : t('summary.unchanged')
+        );
         try {
           await saveHistoryEntry(curlText, rebuilt, result.appliedRules, result);
         } catch (historyError) {
@@ -164,7 +194,7 @@ const CurlFilter: React.FC = () => {
         }
       }
     },
-    [filterEngine, t]
+    [filterEngine, t, message]
   );
 
   const autoFilter = useCallback(
@@ -206,13 +236,37 @@ const CurlFilter: React.FC = () => {
       if (newRules.filter((rule) => rule.enabled).length === 0) {
         setOutputCurl('');
         setFilterResult(null);
+        setParsedForSummary(null);
         return;
       }
-      if (inputCurl.trim()) {
+      if (inputCurl.trim() && !isShareLink(inputCurl)) {
         await runFilter(inputCurl, false);
       }
     },
     [filterEngine, inputCurl, runFilter]
+  );
+
+  // 模板应用：写回存储，并立即用当前命令重新过滤
+  const applyTemplate = useCallback(
+    async (templateId: string) => {
+      const template = BUILT_IN_TEMPLATES.find((item) => item.id === templateId);
+      if (!template) {
+        return;
+      }
+      const templateRules = instantiateTemplate(template);
+      const saved = await saveRules(templateRules);
+      if (!saved) {
+        message.error(t('messages.saveFailed'));
+        return;
+      }
+      setRules(templateRules);
+      filterEngine.setRules(templateRules);
+      message.success(t('messages.templateApplied', { name: templateTitle(template, t), count: templateRules.length }));
+      if (inputCurl.trim() && !isShareLink(inputCurl)) {
+        await runFilter(inputCurl, false);
+      }
+    },
+    [filterEngine, inputCurl, runFilter, t, message]
   );
 
   const handleApplyFilter = useCallback(() => {
@@ -223,6 +277,7 @@ const CurlFilter: React.FC = () => {
     setInputCurl('');
     setOutputCurl('');
     setFilterResult(null);
+    setParsedForSummary(null);
     setValidation(null);
     if (debounceTimerRef.current) {
       window.clearTimeout(debounceTimerRef.current);
@@ -237,7 +292,19 @@ const CurlFilter: React.FC = () => {
       console.error('复制失败:', error);
       message.error(t('messages.copyFailed'));
     }
-  }, [outputCurl, t]);
+  }, [outputCurl, t, message]);
+
+  const handleDownload = useCallback(() => {
+    const blob = new Blob([outputCurl], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'clean-curl.txt';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, [outputCurl]);
 
   const handleOpenPreview = () => {
     if (inputCurl.trim()) {
@@ -246,6 +313,119 @@ const CurlFilter: React.FC = () => {
       message.warning(t('messages.inputRequired'));
     }
   };
+
+  const handleLoadExample = useCallback(() => {
+    handleInputChange(EXAMPLE_CURL);
+  }, [handleInputChange]);
+
+  // ---------- 分享链接导入 ----------
+
+  const applySharedRules = useCallback(
+    async (incoming: ExportedRule[]) => {
+      const now = new Date().toISOString();
+      const nextRules: FilterRule[] = incoming.map((rule, index) => ({
+        ...rule,
+        id: `shared_${Date.now()}_${index}`,
+        createdAt: now,
+        updatedAt: now
+      }));
+      const saved = await saveRules(nextRules);
+      if (!saved) {
+        message.error(t('messages.saveFailed'));
+        return;
+      }
+      setRules(nextRules);
+      filterEngine.setRules(nextRules);
+      message.success(t('messages.saveSuccess'));
+      // 规则换了，用链接带来的命令立刻重跑一遍，让输出跟上
+      if (inputCurl.trim() && !isShareLink(inputCurl)) {
+        await runFilter(inputCurl, false);
+      }
+    },
+    [filterEngine, inputCurl, runFilter, t, message]
+  );
+
+  // 首次加载：解析 #s= 片段，按需载入命令与规则
+  useEffect(() => {
+    let cancelled = false;
+
+    const consumeHash = async () => {
+      if (!isShareLink(window.location.hash)) {
+        return;
+      }
+      try {
+        const payload = await decodeShareLink(window.location.hash);
+        if (cancelled || !payload) {
+          return;
+        }
+
+        // 处理完就清掉片段，避免刷新或再次分享时重复导入
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+        let sharedRules: ExportedRule[] | null = null;
+        if (payload.rules && payload.rules.length > 0) {
+          const { valid, dropped } = sanitizeSharedRules(payload.rules);
+          if (dropped > 0) {
+            console.warn(`分享链接中有 ${dropped} 条规则无效，已忽略`);
+          }
+          if (valid.length > 0) {
+            sharedRules = valid;
+            const localRules = await loadRules();
+            if (localRules.length === 0) {
+              // 本地还没有规则：链接里的规则就是用户想要的起步配置，直接装入，不必确认
+              const now = new Date().toISOString();
+              const nextRules: FilterRule[] = valid.map((rule, index) => ({
+                ...rule,
+                id: `shared_${Date.now()}_${index}`,
+                createdAt: now,
+                updatedAt: now
+              }));
+              await saveRules(nextRules);
+              if (cancelled) return;
+              setRules(nextRules);
+              filterEngine.setRules(nextRules);
+              setShareBanner({ kind: 'command', count: 0, incoming: [] });
+            } else if (rulesFingerprint(localRules) === rulesFingerprint(valid)) {
+              // 链接规则与本地一致，无需确认，直接提示即可
+              setShareBanner({ kind: 'command', count: 0, incoming: [] });
+            } else {
+              // 本地已有不同规则：交给用户决定，不擅自覆盖
+              setShareBanner({ kind: 'rules', count: valid.length, incoming: valid });
+            }
+          }
+        }
+
+        if (payload.curl) {
+          setInputCurl(payload.curl);
+          validateInput(payload.curl);
+          // 命令是程序设置进来的，不经过输入框的防抖路径；标记一下，等规则就绪后跑一遍
+          pendingAutoFilterRef.current = true;
+          if (!sharedRules) {
+            setShareBanner({ kind: 'command', count: 0, incoming: [] });
+          }
+        } else if (!sharedRules) {
+          setShareBanner({ kind: 'command', count: 0, incoming: [] });
+        }
+      } catch (error) {
+        if (cancelled) return;
+        const reason = error instanceof ShareLinkError ? error.message : (error as Error).message;
+        message.error(t('share.invalid', { reason }));
+      }
+    };
+
+    consumeHash();
+    return () => {
+      cancelled = true;
+    };
+  }, [filterEngine, t, validateInput, message]);
+
+  // 规则从 IndexedDB 异步加载：程序设置的命令要等规则就绪后补跑一次过滤
+  useEffect(() => {
+    if (pendingAutoFilterRef.current && inputCurl.trim() && enabledRuleCount > 0) {
+      pendingAutoFilterRef.current = false;
+      runFilter(inputCurl, false);
+    }
+  }, [enabledRuleCount, inputCurl, runFilter]);
 
   // 快捷键
   useEffect(() => {
@@ -272,55 +452,77 @@ const CurlFilter: React.FC = () => {
   }, [enabledRuleCount, handleApplyFilter, handleClear, inputCurl]);
 
   const canFilter = !!inputCurl.trim() && enabledRuleCount > 0;
+  const summary = useMemo(
+    () => (parsedForSummary && filterResult ? buildChangeSummary(parsedForSummary, filterResult) : null),
+    [parsedForSummary, filterResult]
+  );
+
+  const compact = useMediaQuery('(max-width: 720px)');
+  const showOnboarding = rules.length === 0 && !isRuleManagerOpen && !shareBanner;
+  const disabledHint = !inputCurl.trim() ? t('messages.inputRequired') : t('messages.needEnabledRule');
 
   return (
-    <div className="workspace">
-      <header className="masthead">
-        <Flex align="center" gap={16} wrap="wrap">
-          <div className="brand">
-            <span className="brand-mark">
-              <FilterOutlined />
-            </span>
-            <div>
-              <Title level={3} className="brand-title">
-                {t('app.title')}
-              </Title>
-              <Text type="secondary" className="brand-subtitle">
-                {t('app.subtitle')}
-              </Text>
-            </div>
-          </div>
+    <div className="workspace" data-testid="curl-filter-container">
+      <AppHeader onOpenAgent={() => setIsAgentOpen(true)} />
 
-          <Flex align="center" gap={8} className="masthead-actions">
-            <LanguageSwitcher />
-            <Tooltip title={t('tooltips.viewSourceCode')}>
-              <Button
-                type="text"
-                shape="circle"
-                href="https://github.com/JSREI/curl-filter"
-                target="_blank"
-                aria-label={t('tooltips.viewSourceCode')}
-                icon={<GitHubIcon size={20} />}
-              />
-            </Tooltip>
-          </Flex>
-        </Flex>
-      </header>
+      {shareBanner && (
+        <Alert
+          className="share-banner"
+          type="info"
+          showIcon
+          closable
+          onClose={() => setShareBanner(null)}
+          title={
+            shareBanner.kind === 'rules'
+              ? t('share.loadedWithRules', { count: shareBanner.count })
+              : t('share.loadedCommandOnly')
+          }
+          action={
+            shareBanner.kind === 'rules' ? (
+              <Flex gap={8} wrap="wrap">
+                <Button
+                  size="small"
+                  type="primary"
+                  onClick={() => {
+                    applySharedRules(shareBanner.incoming);
+                    setShareBanner(null);
+                  }}
+                >
+                  {t('share.applySharedRules')}
+                </Button>
+                <Button size="small" onClick={() => setShareBanner(null)}>
+                  {t('share.keepLocalRules')}
+                </Button>
+              </Flex>
+            ) : undefined
+          }
+        />
+      )}
+
+      {showOnboarding && (
+        <OnboardingPanel
+          templates={BUILT_IN_TEMPLATES}
+          onApplyTemplate={(template) => applyTemplate(template.id)}
+          onBuildManually={() => setIsRuleManagerOpen(true)}
+          onLoadExample={handleLoadExample}
+        />
+      )}
 
       <div className="action-bar">
-        <Flex gap={8} wrap="wrap">
-          <Button icon={<SettingOutlined />} onClick={() => setIsRuleManagerOpen(true)}>
-            {t('buttons.ruleManagement')}
-          </Button>
-          <Button
-            icon={<ExperimentOutlined />}
-            onClick={handleOpenPreview}
-            disabled={!inputCurl.trim()}
-          >
-            {t('buttons.previewEffect')}
+        <Flex gap={8} wrap="wrap" className="action-bar-actions">
+          <Tooltip title={t('tooltips.rulesShortcut')}>
+            <Button icon={<SettingOutlined />} onClick={() => setIsRuleManagerOpen(true)}>
+              {t('nav.rules')}
+            </Button>
+          </Tooltip>
+          <Button icon={<ExperimentOutlined />} onClick={handleOpenPreview} disabled={!inputCurl.trim()}>
+            {t('nav.preview')}
           </Button>
           <Button icon={<HistoryOutlined />} onClick={() => setIsHistoryManagerOpen(true)}>
-            {t('buttons.historyRecord')}
+            {t('nav.history')}
+          </Button>
+          <Button icon={<LinkOutlined />} onClick={() => setIsShareOpen(true)}>
+            {t('output.copyLink')}
           </Button>
         </Flex>
 
@@ -328,11 +530,6 @@ const CurlFilter: React.FC = () => {
           <Tag color={enabledRuleCount > 0 ? 'green' : 'default'} icon={<ThunderboltOutlined />}>
             {t('rules.enabledCount', { enabled: enabledRuleCount, total: rules.length })}
           </Tag>
-          {rules.length === 0 && (
-            <Button type="link" size="small" onClick={() => setIsRuleManagerOpen(true)}>
-              {t('messages.noRules')}
-            </Button>
-          )}
           {rules.length > 0 && enabledRuleCount === 0 && (
             <Text type="warning">{t('messages.noEnabledRules')}</Text>
           )}
@@ -341,17 +538,17 @@ const CurlFilter: React.FC = () => {
 
       <div className="editor-grid">
         <Card
-          className="panel"
+          className="panel input-panel"
           title={
-            <Flex align="center" justify="space-between" gap={8}>
-              <span>{t('input.curlCommand')}</span>
-              <Button
-                type="link"
-                size="small"
-                onClick={() => handleInputChange(EXAMPLE_CURL)}
-                icon={<ThunderboltOutlined />}
-              >
-                {t('buttons.useExample')}
+            <Flex align="center" justify="space-between" gap={8} wrap="wrap">
+              <Flex align="center" gap={8}>
+                <Text strong>{t('input.curlCommand')}</Text>
+                <Text type="secondary" className="stepper-index">
+                  1
+                </Text>
+              </Flex>
+              <Button type="link" size="small" onClick={handleLoadExample} icon={<ThunderboltOutlined />}>
+                {t('input.useExample')}
               </Button>
             </Flex>
           }
@@ -362,18 +559,18 @@ const CurlFilter: React.FC = () => {
             value={inputCurl}
             placeholder={t('input.placeholder')}
             onChange={(event) => handleInputChange(event.target.value)}
-            autoSize={{ minRows: 12, maxRows: 24 }}
+            autoSize={{ minRows: compact ? 7 : 13, maxRows: 26 }}
             spellCheck={false}
           />
 
           {validation && (
-            <Alert
-              className="input-alert"
-              type={validation.status}
-              showIcon
-              banner
-              message={validation.message}
-            />
+            <Alert className="input-alert" type={validation.status} showIcon title={validation.message} />
+          )}
+
+          {!validation && !inputCurl.trim() && (
+            <Text type="secondary" className="hint paste-hint">
+              {t('input.pasteHint')}
+            </Text>
           )}
 
           <Flex justify="space-between" align="center" className="panel-footer" wrap="wrap" gap={8}>
@@ -390,12 +587,12 @@ const CurlFilter: React.FC = () => {
                 </Button>
               </Tooltip>
               <Button size="large" icon={<ClearOutlined />} onClick={handleClear}>
-                {t('buttons.clear')}
+                {t('input.clear')}
               </Button>
             </Space>
             {!canFilter && (
               <Text type="secondary" className="hint">
-                {!inputCurl.trim() ? t('messages.inputRequired') : t('messages.needEnabledRule')}
+                {disabledHint}
               </Text>
             )}
           </Flex>
@@ -404,14 +601,24 @@ const CurlFilter: React.FC = () => {
         <Card
           className="panel output-panel"
           title={
-            <Flex align="center" justify="space-between" gap={8}>
-              <span>{t('input.filteredCommand')}</span>
+            <Flex align="center" justify="space-between" gap={8} wrap="wrap">
+              <Flex align="center" gap={8}>
+                <Text strong>{t('input.filteredCommand')}</Text>
+                <Text type="secondary" className="stepper-index">
+                  2
+                </Text>
+              </Flex>
               {outputCurl && (
-                <Tooltip title={t('tooltips.copyToClipboard')}>
-                  <Button type="text" size="small" icon={<CopyOutlined />} onClick={handleCopy}>
-                    {t('buttons.copy')}
+                <Flex gap={4} wrap="wrap">
+                  <Tooltip title={t('tooltips.copyToClipboard')}>
+                    <Button type="primary" size="small" icon={<CopyOutlined />} onClick={handleCopy}>
+                      {t('output.copy')}
+                    </Button>
+                  </Tooltip>
+                  <Button type="text" size="small" icon={<DownloadOutlined />} onClick={handleDownload}>
+                    {t('output.download')}
                   </Button>
-                </Tooltip>
+                </Flex>
               )}
             </Flex>
           }
@@ -420,41 +627,49 @@ const CurlFilter: React.FC = () => {
           {outputCurl ? (
             <>
               <Input.TextArea
-                className="curl-textarea"
+                className="curl-textarea output-textarea"
                 value={outputCurl}
                 readOnly
-                autoSize={{ minRows: 12, maxRows: 24 }}
+                autoSize={{ minRows: compact ? 7 : 13, maxRows: 26 }}
                 spellCheck={false}
+                onFocus={(event) => event.target.select()}
               />
 
               {filterResult && (
-                <>
+                <div className="result-summary">
                   <Divider className="summary-divider" />
-                  <Flex gap={24} wrap="wrap" className="result-summary">
-                    <Statistic
-                      title={t('summary.appliedRules')}
-                      value={filterResult.appliedRules.length}
-                      valueStyle={{ fontSize: 20 }}
-                    />
-                    <Statistic
-                      title={t('summary.headers')}
-                      value={Object.keys(filterResult.headers).length}
-                      valueStyle={{ fontSize: 20 }}
-                    />
-                    <Statistic
-                      title={t('summary.queryParams')}
-                      value={Object.keys(filterResult.queryParams).length}
-                      valueStyle={{ fontSize: 20 }}
-                    />
+                  <Flex align="center" gap={10} wrap="wrap" className="summary-line">
+                    {summary && (
+                      <Tag
+                        variant="filled"
+                        color={summary.changed ? 'red' : 'green'}
+                        className="summary-chip"
+                      >
+                        {summary.changed
+                          ? t('summary.removed', { count: summary.removedCount })
+                          : t('summary.unchanged')}
+                      </Tag>
+                    )}
+                    <Tag variant="filled" className="summary-chip">
+                      {t('summary.appliedRules')}: {filterResult.appliedRules.length}
+                    </Tag>
                     {filterResult.warnings.length > 0 && (
-                      <Statistic
-                        title={t('summary.warnings')}
-                        value={filterResult.warnings.length}
-                        valueStyle={{ fontSize: 20, color: '#c07a1a' }}
-                      />
+                      <Tag variant="filled" color="orange">
+                        {t('summary.warnings')}: {filterResult.warnings.length}
+                      </Tag>
                     )}
                   </Flex>
-                </>
+                  {summary && <ChangeSummaryPanel summary={summary} />}
+                  <Button
+                    type="link"
+                    size="small"
+                    icon={<ExperimentOutlined />}
+                    onClick={handleOpenPreview}
+                    className="summary-preview-link"
+                  >
+                    {t('output.openPreview')}
+                  </Button>
+                </div>
               )}
             </>
           ) : (
@@ -519,9 +734,24 @@ const CurlFilter: React.FC = () => {
         />
       </Modal>
 
-      <Paragraph className="footer-note">
-        {t('app.footer')}
-      </Paragraph>
+      <AgentDrawer
+        open={isAgentOpen}
+        onClose={() => setIsAgentOpen(false)}
+        onOpenPreview={() => {
+          setIsAgentOpen(false);
+          handleOpenPreview();
+        }}
+      />
+
+      <ShareLinkDialog
+        open={isShareOpen}
+        onClose={() => setIsShareOpen(false)}
+        baseUrl={SITE_BASE_URL}
+        curl={inputCurl}
+        rules={rules}
+      />
+
+      <Paragraph className="footer-note">{t('app.footer')}</Paragraph>
     </div>
   );
 };

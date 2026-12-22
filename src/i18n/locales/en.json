@@ -1,8 +1,37 @@
 {
   "app": {
     "title": "cURL Filter",
-    "subtitle": "Strip browser noise from DevTools cURL commands, then copy a clean request for Postman, Apifox, or Coze plugins",
-    "footer": "All processing happens in your browser. Rules and history stay in local IndexedDB and never leave this device."
+    "subtitle": "Strip browser noise out of DevTools cURL commands, then reuse them in Postman, Apifox, Coze plugins — or hand them to an AI agent",
+    "tagline": "Paste → filter → copy",
+    "footer": "Everything runs in your browser. Rules and history live in local IndexedDB and never leave this device.",
+    "privacyShort": "Local only · no backend · no account"
+  },
+  "nav": {
+    "rules": "Rules",
+    "preview": "Preview",
+    "history": "History",
+    "agent": "Use with an agent",
+    "sourceCode": "View source",
+    "switchLanguage": "Switch language"
+  },
+  "theme": {
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
+    "themeLabel": "Theme",
+    "themeSwitchToDark": "Switch to dark theme",
+    "themeSwitchToLight": "Switch to light theme"
+  },
+  "onboarding": {
+    "title": "Pick a starting rule set",
+    "description": "Rules decide which headers, parameters and body fields survive. Everything stays editable — start from a template or add rules one by one.",
+    "templateHint": "Applies right away — you can switch to manual setup later",
+    "startWithTemplate": "Apply \"{{name}}\"",
+    "apply": "Apply",
+    "buildFromStarter": "Set up manually",
+    "customHint": "Start empty, add rules one by one",
+    "recommended": "Recommended",
+    "loadExample": "Load example command"
   },
   "buttons": {
     "ruleManagement": "Rules",
@@ -40,7 +69,11 @@
   "input": {
     "curlCommand": "Paste cURL",
     "placeholder": "curl 'https://api.example.com/users' -H 'authorization: Bearer ...'",
-    "filteredCommand": "Clean cURL"
+    "filteredCommand": "Clean cURL",
+    "useExample": "Use example",
+    "clear": "Clear",
+    "reparse": "Parse again",
+    "pasteHint": "Right-click a request in Chrome / Edge DevTools and choose \"Copy as cURL\""
   },
   "validation": {
     "mustStartWithCurl": "The command should start with \"curl\"",
@@ -51,11 +84,39 @@
     "appliedRules": "Rules applied",
     "headers": "Headers kept",
     "queryParams": "Params kept",
-    "warnings": "Warnings"
+    "warnings": "Warnings",
+    "removed": "{{count}} item(s) removed",
+    "unchanged": "No removal rule matched",
+    "keptTitle": "Kept {{count}} item(s)",
+    "collapsedHint": "Once a rule removes a browser header, later rules skip it — this only sums up what happened to each item."
   },
   "output": {
     "empty": "Nothing filtered yet",
-    "emptyHint": "Paste a command and apply rules, or load the example."
+    "emptyHint": "Paste a command and apply rules, or load the example.",
+    "copy": "Copy",
+    "copyLink": "Copy share link",
+    "openPreview": "See item-by-item diff",
+    "download": "Download .txt"
+  },
+  "share": {
+    "dialogTitle": "Carry the command and rules in a link",
+    "dialogIntro": "The link encodes the command and current rules in the URL's # fragment. The fragment is never sent to a server and never appears in Referer, but it does stay in browser history — check the command for credentials before sharing.",
+    "urlLabel": "Link",
+    "copyUrl": "Copy link",
+    "includeCommand": "Include command",
+    "includeRules": "Include rules",
+    "tooLarge": "This is long — browsers and chat apps may truncate the link. Consider sending the command only.",
+    "nothingSelected": "Select at least one item",
+    "success": "Link copied",
+    "failed": "Could not copy — select the text manually",
+    "loadedTitle": "Imported from link",
+    "loadedWithRules": "Loaded the command and {{count}} rule(s)",
+    "loadedCommandOnly": "Loaded the command",
+    "applySharedRules": "Replace current rules",
+    "keepLocalRules": "Keep local rules",
+    "rulesConflict": "The link carries different rules than the local ones. Replace the local {{count}} rules with the link's, or keep the local ones and load only the command?",
+    "invalid": "Could not read the link: {{reason}}",
+    "badge": "From link"
   },
   "messages": {
     "inputRequired": "Paste a cURL command first",
@@ -82,7 +143,8 @@
     "configExportSuccess": "Configuration exported",
     "configExportFailed": "Export failed",
     "fileReadFailed": "Could not read the file",
-    "configSaveFailed": "Could not save the configuration"
+    "configSaveFailed": "Could not save the configuration",
+    "templateApplied": "Applied template \"{{name}}\" with {{count}} rule(s)"
   },
   "rules": {
     "enabledCount": "{{enabled}} of {{total}} rules enabled",
@@ -103,7 +165,13 @@
     "editRule": "Edit rule",
     "deleteRule": "Delete rule",
     "empty": "No rules yet. Add one manually or start from a template.",
-    "priorityLabel": "Priority"
+    "priorityLabel": "Priority",
+    "statTotal": "Total rules",
+    "statEnabled": "Enabled",
+    "statDisabled": "Disabled",
+    "statByTarget": "By target",
+    "statByAction": "By action",
+    "statByMatchMode": "By match mode"
   },
   "ruleEditor": {
     "basicInfo": "Basics",
@@ -177,10 +245,38 @@
     "favoriteRecords": "Favorites",
     "tagCount": "Tags"
   },
+  "agent": {
+    "title": "Use with an AI agent",
+    "tabSkill": "Agent Skill",
+    "tabLink": "Share link",
+    "tabPreview": "Side-by-side diff",
+    "intro": "This site is static: no backend, and rules live only in your browser. So an agent can't \"call\" the page — instead it exchanges state in two reliable ways: a self-contained link that carries the rules and command, or a command-line script that runs the same filter engine the page uses.",
+    "linkTitle": "Hand state to an agent through a link",
+    "linkBody": "The command and rules are encoded into the URL's # fragment. A local agent can fetch or open that link and get the full state. The fragment never travels to GitHub Pages and never appears in Referer.",
+    "linkHow": "In \"Copy share link\", tick command and rules, then hand the generated link to the agent — for example, have it open the link to read the rules, or pass it to a browser.",
+    "linkLimit": "Limits: the link stays in local history, and any Cookie / token inside the command travels with it. Judge before sharing.",
+    "copyExample": "Copy example command",
+    "skillTitle": "An Agent Skill: let the CLI run the same engine",
+    "skillBody": "The repo's skills/curl-filter/ is a standard Claude Code Agent Skill bundled with a zero-dependency Node script that reuses the page's curlParser / filterEngine / curlBuilder. An agent can filter any command and rules JSON locally, without a browser.",
+    "skillSteps": [
+      "Copy skills/curl-filter/ into ~/.claude/skills/ or the project's .claude/skills/",
+      "Trust the folder on first use — Claude Code then discovers the skill automatically",
+      "Export your rules to JSON in the page and pass it to the script with --rules"
+    ],
+    "skillCli": "Script usage",
+    "skillCap": "The skill bundles a snapshot of the page's engine and runs without the repo, but it can't read your browser's IndexedDB — so rules reach it through an exported JSON file or a share-link fragment.",
+    "nextTitle": "On the roadmap",
+    "nextItems": [
+      "WebMCP: let a browser expose in-page tools to a same-origin agent (the spec is still evolving — not a dependency here)",
+      "Localhost bridge: a local CLI runs an HTTP server so the page can sync rules on demand — feasible, but needs CORS, local-network permission and DNS-rebinding defenses, so it's a later enhancement"
+    ]
+  },
   "tooltips": {
     "viewSourceCode": "View source code",
     "copyToClipboard": "Copy to clipboard",
-    "applyFilterShortcut": "Apply rules (Ctrl+Enter)"
+    "applyFilterShortcut": "Apply rules (Ctrl+Enter)",
+    "clearShortcut": "Clear (Ctrl+K)",
+    "rulesShortcut": "Open rules (Ctrl+M)"
   },
   "dialogs": {
     "filterRuleManagement": "Filter rules",
@@ -194,7 +290,14 @@
     "apiTest": "API Test",
     "minimal": "Minimal Request",
     "keepAll": "Keep All",
-    "selectTemplate": "Select a rule template"
+    "selectTemplate": "Select a rule template",
+    "descriptions": {
+      "auth-only": "Keep only authentication headers and drop everything else",
+      "debug-cleanup": "Remove browser debug headers and parameters, keep business fields",
+      "api-test": "Keep what API testing needs, strip browser-specific noise",
+      "minimal": "Keep only the essentials: one or two headers, no query params",
+      "keep-all": "Keep everything untouched — for comparison and debugging"
+    }
   },
   "targets": {
     "headers": "Headers",

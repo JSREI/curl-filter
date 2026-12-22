@@ -25,9 +25,13 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
+    // 首次访问跟随浏览器语言；中文浏览器落到 zh，其余落到 en。
+    // 之后以用户手动切换（缓存在 localStorage 的 i18nextLng）为准。
     fallbackLng: 'en',
+    supportedLngs: ['zh', 'zh-CN', 'zh-TW', 'en'],
+    nonExplicitSupportedLngs: true,
     debug: false,
-    
+
     detection: {
       order: ['localStorage', 'navigator', 'htmlTag'],
       caches: ['localStorage'],

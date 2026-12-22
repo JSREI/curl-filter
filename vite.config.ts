@@ -14,9 +14,9 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: true,
     emptyOutDir: true,
-    // antd 整包约 1MB，属于这个 UI 库的固有体积；阈值调到 1200 免得日志一直刷警告。
+    // antd 整包约 1.3MB，属于这个 UI 库的固有体积；阈值调到 1400 免得日志一直刷警告。
     // 注意：不要手动把 rc-* 与 react 拆开，否则 rc 包拿到的是未初始化的 React，运行时报
     // "Cannot read properties of undefined (reading 'useLayoutEffect')"。
-    chunkSizeWarningLimit: 1200
+    chunkSizeWarningLimit: 1400
   }
 })

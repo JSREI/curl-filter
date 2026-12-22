@@ -1,23 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import {
-  Button,
-  Card,
-  Checkbox,
-  Col,
-  Divider,
-  Empty,
-  Flex,
-  Input,
-  List,
-  Modal,
-  Row,
-  Segmented,
-  Select,
-  Statistic,
-  Tag,
-  Typography,
-  message
-} from 'antd';
+import { Button, Card, Checkbox, Col, Divider, Empty, Flex, Input, Modal, Row, Segmented, Select, Statistic, Tag, Typography } from 'antd';
 import {
   ClearOutlined,
   CopyOutlined,
@@ -32,6 +14,7 @@ import {
 import type { HistoryEntry, HistoryQueryOptions, HistoryStats } from '../../types/filterRules';
 import { indexedDBStorageManager } from '../../utils/indexedDBStorage';
 import { useTranslation } from 'react-i18next';
+import { useAppMessage } from '../../hooks/useAppMessage';
 
 const { Text } = Typography;
 
@@ -46,6 +29,7 @@ type HistoryTab = 'records' | 'search' | 'stats';
  */
 const HistoryManager: React.FC<HistoryManagerProps> = ({ onSelectEntry }) => {
   const { t } = useTranslation();
+  const message = useAppMessage();
 
   const [tab, setTab] = useState<HistoryTab>('records');
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
@@ -87,7 +71,7 @@ const HistoryManager: React.FC<HistoryManagerProps> = ({ onSelectEntry }) => {
     } finally {
       setLoading(false);
     }
-  }, [favoriteOnly, searchText, selectedTags, sortBy, sortOrder, t]);
+  }, [favoriteOnly, searchText, selectedTags, sortBy, sortOrder, t, message]);
 
   useEffect(() => {
     loadHistory();
@@ -182,35 +166,10 @@ const HistoryManager: React.FC<HistoryManagerProps> = ({ onSelectEntry }) => {
     }
 
     return (
-      <List
-        className="history-list"
-        itemLayout="vertical"
-        dataSource={entries}
-        renderItem={(entry) => (
-          <List.Item
-            key={entry.id}
-            actions={[
-              <Button
-                key="fav"
-                type="text"
-                size="small"
-                icon={entry.favorite ? <StarFilled className="star-on" /> : <StarOutlined />}
-                onClick={() => toggleFavorite(entry)}
-                aria-label={entry.favorite ? t('history.removeFavorite') : t('history.addFavorite')}
-              />,
-              <Button key="view" type="text" size="small" icon={<EyeOutlined />} onClick={() => setViewEntry(entry)} />,
-              <Button key="edit" type="text" size="small" icon={<EditOutlined />} onClick={() => openEdit(entry)} />,
-              <Button
-                key="delete"
-                type="text"
-                size="small"
-                danger
-                icon={<DeleteOutlined />}
-                onClick={() => setDeleteEntry(entry)}
-              />
-            ]}
-          >
-            <Flex vertical gap={4}>
+      <div className="history-list">
+        {entries.map((entry) => (
+          <div key={entry.id} className="history-item">
+            <Flex vertical gap={4} className="history-item-main">
               <Flex align="center" justify="space-between" wrap="wrap" gap={8}>
                 <Text strong>{entry.title || t('history.untitledRecord')}</Text>
                 <Text type="secondary" className="history-time">
@@ -221,16 +180,47 @@ const HistoryManager: React.FC<HistoryManagerProps> = ({ onSelectEntry }) => {
               {entry.tags && entry.tags.length > 0 && (
                 <Flex gap={4} wrap="wrap">
                   {entry.tags.map((tag) => (
-                    <Tag key={tag} bordered={false}>
+                    <Tag key={tag} variant="filled">
                       {tag}
                     </Tag>
                   ))}
                 </Flex>
               )}
             </Flex>
-          </List.Item>
-        )}
-      />
+            <Flex gap={2} className="history-item-actions">
+              <Button
+                type="text"
+                size="small"
+                icon={entry.favorite ? <StarFilled className="star-on" /> : <StarOutlined />}
+                onClick={() => toggleFavorite(entry)}
+                aria-label={entry.favorite ? t('history.removeFavorite') : t('history.addFavorite')}
+              />
+              <Button
+                type="text"
+                size="small"
+                icon={<EyeOutlined />}
+                onClick={() => setViewEntry(entry)}
+                aria-label={t('history.details')}
+              />
+              <Button
+                type="text"
+                size="small"
+                icon={<EditOutlined />}
+                onClick={() => openEdit(entry)}
+                aria-label={t('history.editRecord')}
+              />
+              <Button
+                type="text"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => setDeleteEntry(entry)}
+                aria-label={t('buttons.delete')}
+              />
+            </Flex>
+          </div>
+        ))}
+      </div>
     );
   };
 
@@ -285,7 +275,7 @@ const HistoryManager: React.FC<HistoryManagerProps> = ({ onSelectEntry }) => {
                 <Tag
                   key={tag}
                   color={active ? 'green' : undefined}
-                  bordered={!active}
+                  variant={active ? 'filled' : 'outlined'}
                   className="tag-chip"
                   onClick={() =>
                     setSelectedTags((prev) =>
@@ -328,7 +318,7 @@ const HistoryManager: React.FC<HistoryManagerProps> = ({ onSelectEntry }) => {
                   .sort(([, a], [, b]) => b - a)
                   .map(([tag, count]) => (
                     <Flex key={tag} align="center" gap={12}>
-                      <Tag bordered={false}>{tag}</Tag>
+                      <Tag variant="filled">{tag}</Tag>
                       <div className="tag-bar-track">
                         <div
                           className="tag-bar-fill"
@@ -408,7 +398,7 @@ const HistoryManager: React.FC<HistoryManagerProps> = ({ onSelectEntry }) => {
             {viewEntry.tags && viewEntry.tags.length > 0 && (
               <Flex gap={4} wrap="wrap">
                 {viewEntry.tags.map((tag) => (
-                  <Tag key={tag} bordered={false}>
+                  <Tag key={tag} variant="filled">
                     {tag}
                   </Tag>
                 ))}
@@ -436,7 +426,7 @@ const HistoryManager: React.FC<HistoryManagerProps> = ({ onSelectEntry }) => {
               <Flex gap={4} wrap="wrap">
                 {viewEntry.appliedRules.length > 0 ? (
                   viewEntry.appliedRules.map((ruleId) => (
-                    <Tag key={ruleId} bordered={false}>
+                    <Tag key={ruleId} variant="filled">
                       {ruleId}
                     </Tag>
                   ))

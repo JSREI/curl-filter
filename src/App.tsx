@@ -1,50 +1,32 @@
 import { ConfigProvider, App as AntApp } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import enUS from 'antd/locale/en_US';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import CurlFilter from './components/CurlFilter';
+import { ThemeModeProvider } from './theme/ThemeModeContext';
+import { useThemeMode } from './theme/useThemeMode';
+import { darkTheme, lightTheme } from './theme/antdTheme';
 import './i18n';
 
 /**
- * 应用主题：以工具自身的品牌绿为强调色，中性色略带绿偏。
- * 通过 CSS 变量驱动自定义样式，AntD 组件通过 token 跟随。
+ * 应用外壳：主题（跟随系统 / 浅色 / 深色）与组件语言在这里汇合。
+ * 主题解析结果同时驱动 AntD 算法和 index.css 里的 CSS 变量。
  */
-const themeConfig = {
-  token: {
-    colorPrimary: '#0f8f63',
-    colorInfo: '#0f8f63',
-    colorSuccess: '#2f9e44',
-    colorWarning: '#c07a1a',
-    colorError: '#c2413a',
-    borderRadius: 8,
-    fontFamily:
-      "'Inter', 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
-    fontSize: 14
-  },
-  components: {
-    Card: {
-      headerBg: 'transparent'
-    },
-    Table: {
-      headerBg: '#f2f5f3'
-    },
-    Layout: {
-      headerBg: 'transparent',
-      bodyBg: 'transparent'
-    },
-    Button: {
-      primaryShadow: 'none'
-    }
-  }
-};
-
-function App() {
-  const { i18n } = useTranslation();
+function AppFrame() {
+  const { i18n, t } = useTranslation();
+  const { resolved } = useThemeMode();
   const isZh = i18n.language.startsWith('zh');
+
+  // 页面语言与标题跟随界面语言，便于屏幕阅读器和浏览器标签识别
+  useEffect(() => {
+    document.documentElement.lang = isZh ? 'zh-CN' : 'en';
+    document.title = t('app.title');
+  }, [isZh, t]);
 
   return (
     <ConfigProvider
-      theme={themeConfig}
+      theme={resolved === 'dark' ? darkTheme : lightTheme}
       locale={isZh ? zhCN : enUS}
     >
       <AntApp>
@@ -53,6 +35,14 @@ function App() {
         </div>
       </AntApp>
     </ConfigProvider>
+  );
+}
+
+function App() {
+  return (
+    <ThemeModeProvider>
+      <AppFrame />
+    </ThemeModeProvider>
   );
 }
 

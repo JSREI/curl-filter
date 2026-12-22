@@ -7,22 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Dark mode**: light / dark / system tri-state, follows `prefers-color-scheme` by default. A small inline script in `index.html` resolves the theme before the first paint so dark systems never flash white; the header toggle flips instantly and a right-click menu pins light, dark or system (`src/theme/`)
+- All page colors moved onto CSS variables (`src/index.css`), so the custom layout follows the AntD algorithm instead of drifting in dark mode
+- **Mobile rule cards** (`RuleCardList.tsx`): under 720 px the rules table renders as cards (switch, name, action/target/match-mode tags, priority bar) instead of one-letter columns; textareas also start at 7 rows on phones
+- Rule stats tab rebuilt: three stat tiles plus distribution bars by target, action and match mode (`RuleStatsPanel.tsx`)
+- Proper `public/favicon.svg` (was the Vite logo), plus page description, `color-scheme` and theme-color metas; `<html lang>` and the document title now follow the UI language
+
 ### Changed
+- Main screen reworked around a paste → filter → copy flow: a first-run onboarding panel puts the five templates one click away, panels are numbered 1/2, and the result panel now opens with an at-a-glance summary
+- The result summary replaces the old always-in-a-modal preview: a chip shows how many items were removed, and an expandable per-target list shows exactly which headers, params, form body fields and JSON keys were kept or dropped
+- Header and copy tightened in both languages; the first visit now follows the browser language instead of always defaulting to Chinese (manual choice still wins via `localStorage`)
+- Template names and descriptions are localized through i18n keys instead of displaying the Chinese strings in the English UI
+- Share/comparison details moved into an **Use with an agent** drawer plus a share-link dialog instead of a "preview" button
+- `chunkSizeWarningLimit` raised to 1400 (the antd bundle is intrinsically ~1.3 MB; no manual chunk split, which previously caused a blank page)
 - UI rebuilt on Ant Design 6 (was Material UI); MUI and Emotion dependencies removed
-- Main screen is now a two-pane editor: paste on the left, clean command on the right
 - Rule management uses a sortable table with a dropdown actions menu; priority is a bar
 - Template picker browses by category with a detail panel; applying replaces all rules
 - History has three views (records, search, statistics) with modal details and editing
 - All strings rewritten in both English and Chinese; language switch is a segmented control
+- AntD 6 deprecations cleared: static `message` replaced by the contextual `App.useApp()` instance (`useAppMessage` falls back to the static API outside `<App>`), `Alert message` → `title`, `Tag bordered={false}` → `variant="filled"`, `Steps direction` → `orientation`, `Drawer width` → `size`, and `List` (deprecated in AntD 6) replaced with plain markup in history and template panels
+- Template picker uses a category `Segmented` instead of `Tabs`
+- Rule label/color mapping extracted to `ruleLabels.ts` so table, cards and templates share one source
 - `npm run type-check` now runs `tsc -b` and actually checks the project (was `tsc --noEmit` on a reference-only config)
 - CI installs with `npm ci --ignore-scripts` and runs type-check as its own step
 
 ### Added
+- **Share links** (`src/utils/shareState.ts`): a command and the current rules can be packed into the URL `#` fragment (deflate + base64url, Web-standard APIs only, never sent to a server) and decoded by the page, another device, or a local agent; the page asks before replacing locally differing rules
+- **Agent Skill + CLI** (`skills/curl-filter/`): `SKILL.md`, a rules-schema reference, example rule sets, and a zero-dependency Node CLI that runs a byte-identical snapshot of the page's parser/filter engine — so offline filtering matches the page exactly. Supports `--rules`, `--template`, `--link`, `--from-link`, `--save-rules`, `--json`
+- `npm run skill:sync` regenerates the skill's engine snapshot; a unit test fails if the snapshot drifts from `src/utils`
 - `src/utils/curlBuilder.ts` with unit tests for rebuilding cURL commands
 - Project guide page at `docs/curl-filter-guide.html`
 - `server-url.txt` declaring the live GitHub Pages URL
 
 ### Fixed
+- The `RuleManager` deletion test failed intermittently on the 5 s default timeout; `testTimeout` is now 15 s for the antd/jsdom component tests
 - Query parameters were appended twice when rebuilding the command
 - `delete_all` rules emptying a JSON body or query params fell back to the original data on output
 - Chrome's `-b` cookie flag was dropped by the parser; unsupported flags are now documented

@@ -16,7 +16,8 @@
     "test:coverage": "vitest run --coverage",
     "type-check": "tsc -b",
     "clean": "rm -rf dist node_modules/.vite",
-    "prepare": "npm run type-check && npm run lint && npm run test:run"
+    "prepare": "npm run type-check && npm run lint && npm run test:run",
+    "skill:sync": "node skills/curl-filter/scripts/sync-engine.mjs"
   },
   "keywords": [
     "curl",

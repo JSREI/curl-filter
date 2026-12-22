@@ -33,11 +33,16 @@ Chrome 的「Copy as cURL」带出来的东西远不止这次请求本身：
 - **实时预览** —— 并排对比原始与过滤后的请求头、参数、请求体
 - **自动过滤** —— 停止输入 800 毫秒后自动执行
 - **规则模板** —— 内置五个模板：仅保留认证信息、清理调试信息、API 测试、最小化请求、完整保留
+- **引导式起步** —— 首次打开时主界面直接列出模板，点一下就能开始过滤
+- **一眼看清结果** —— 摘要与可展开的逐项列表，明确列出哪些请求头、参数和请求体字段被删除
+- **分享链接** —— 把命令和当前规则编码进 URL 的 `#` 片段（不会发往服务器），交给另一台设备或本地 Agent
+- **Agent Skill + 命令行** —— `skills/curl-filter/` 附一个零依赖 Node 脚本，离线复用网页的解析与过滤引擎，Agent 无需浏览器即可得到一致结果
 - **历史记录** —— 每次手动过滤都会保存，支持收藏、标签、搜索和统计
 - **导出 / 导入** —— 以 JSON 在浏览器或机器之间搬运规则
 - **规则编辑器与校验** —— 保存前给出错误和警告
-- **中英双语界面** —— 页头可切换
-- **响应式布局** —— 桌面和手机都能用
+- **中英双语界面** —— 首次访问跟随浏览器语言，页头可切换
+- **浅色 / 深色 / 跟随系统** —— 默认跟随 `prefers-color-scheme`，首帧不闪白；页头一键切换，右键菜单可固定为浅色、深色或跟随系统
+- **响应式布局** —— 桌面和手机都能用；窄屏下规则表格会换成卡片，不会挤成一字一行
 - **数据全在本地** —— 没有后端、没有账号，不会把你的数据发到任何地方
 
 ## 使用方式
@@ -45,12 +50,30 @@ Chrome 的「Copy as cURL」带出来的东西远不止这次请求本身：
 ### 快速开始
 
 1. 打开[在线演示](https://jsrei.github.io/curl-filter/)，或本地运行。
-2. 点「规则管理」（`Ctrl+M`），再点「应用模板」，选一个模板。
-3. 把从 DevTools 复制的 cURL 命令粘进输入框。
-4. 按 `Ctrl+Enter`，或点「应用过滤规则」。
-5. 复制结果。
+2. 首次打开时，从顶部的模板卡片里选一套起步规则（五个模板都在），或者点「自己配置」。
+3. 把从 DevTools 复制的 cURL 命令粘进「粘贴 cURL」面板。
+4. 需要时点「规则」（`Ctrl+M`）继续调整，结果会自动更新。
+5. 复制干净命令，或用「复制分享链接」拿到一条包含命令与规则的链接。
 
 至少启用一条规则之前，过滤按钮是禁用的。这是有意设计：没有规则就没有可过滤的东西。想先看看效果，可以点「使用示例」加载一条样例命令。
+
+### 与 Agent 配合使用
+
+站点是纯静态的——没有后端，规则在 IndexedDB——所以 Agent 没法直接调用网页。有两种可靠的桥梁：
+
+- **分享链接（`#` 片段）**：网页的「复制分享链接」把命令和规则打包进 URL，本地 Agent 或另一台设备可以解开。片段不会发往服务器，但会留在浏览器历史里，并且随链接被粘贴到哪里就带到哪里——分享前先确认命令里有没有凭据。
+- **Agent Skill + 命令行（`skills/curl-filter/`）**：一个自包含的 Claude Code Skill，内置网页引擎的快照，由零依赖 Node 脚本运行（Node 22.18+ 会剥离类型）。两边执行同一份代码，结果一致。在网页里把规则导出成 JSON，离线过滤，也能写回规则：
+
+```bash
+node skills/curl-filter/scripts/curl-filter.mjs --list-templates
+node skills/curl-filter/scripts/curl-filter.mjs --rules ./rules.json --curl "$CMD"
+node skills/curl-filter/scripts/curl-filter.mjs --rules ./rules.json --link          # 生成分享链接
+node skills/curl-filter/scripts/curl-filter.mjs --from-link "$URL" --save-rules ./rules.json
+```
+
+把它复制到 `~/.claude/skills/` 或项目的 `.claude/skills/` 即可安装；首次使用需信任该文件夹。详见 [`skills/curl-filter/SKILL.md`](skills/curl-filter/SKILL.md)。
+
+**还没做的部分：** WebMCP（让浏览器把页面内工具暴露给同源 Agent）仍在演进；本地回环桥接则要处理 CORS、私网访问授权和 DNS 重绑定。两者都按未来选项记录，暂不作为依赖。
 
 ### 键盘快捷键
 
@@ -135,9 +158,10 @@ npm run dev
 | `npm run preview` | 本地预览生产构建 |
 | `npm run type-check` | 按项目引用执行 `tsc -b` |
 | `npm run lint` | 对源码和测试执行 ESLint |
-| `npm run test:run` | Vitest 单次运行，63 个单元测试 |
+| `npm run test:run` | Vitest 单次运行，91 个单元测试 |
 | `npm run test` | Vitest 监听模式 |
 | `npm run test:coverage` | Vitest 带覆盖率 |
+| `npm run skill:sync` | 从 `src/utils` 重新生成 Agent Skill 的引擎快照 |
 
 Playwright 端到端测试在 `tests/e2e` 下，通过 `tests/playwright.config.ts` 运行；它们已排除在 Vitest 之外，Vitest 只收集 `src/**/*.test.{ts,tsx}`。
 
@@ -159,35 +183,52 @@ GitHub Pages，每次推送到 `main` 由 `.github/workflows/deploy.yml` 自动�
 ```
 src/
 ├── components/
-│   ├── CurlFilter.tsx          # 主界面：状态、防抖、快捷键、输出重建
+│   ├── CurlFilter.tsx          # 主界面：状态、防抖、快捷键、输出重建、分享链接导入
+│   ├── AppHeader.tsx           # 品牌、标语、语言 / 源码 / Agent 入口
+│   ├── OnboardingPanel.tsx     # 首次打开时的模板选择
+│   ├── ChangeSummaryPanel.tsx  # 可展开的逐项目标保留/删除列表
+│   ├── ShareLinkDialog.tsx     # 生成 #s= 分享链接
+│   ├── AgentDrawer.tsx         # Agent 接入说明（Skill + 分享链接）
+│   ├── ThemeToggle.tsx         # 浅色 / 深色 / 跟随系统切换
 │   ├── HistoryManager/         # 历史列表、搜索、收藏、标签、统计
-│   └── RuleManager/            # 规则 CRUD、编辑器、列表、模板、效果预览
+│   └── RuleManager/            # 规则 CRUD（表格 + 移动端卡片）、编辑器、模板、统计、效果预览
 ├── utils/
 │   ├── curlParser.ts           # cURL 文本 → ParsedCurl
 │   ├── filterEngine.ts         # 规则作用于 FilterContext → FilterResult
+│   ├── curlBuilder.ts          # 过滤结果 → 带引号的 cURL 字符串
+│   ├── changeSummary.ts        # 结果摘要的前后对比
+│   ├── shareState.ts           # #s= 编解码（deflate + base64url），与命令行共用
 │   ├── ruleValidation.ts       # 字段校验与时间戳
 │   ├── ruleStorage.ts          # IndexedDB 存储门面
-│   ├── ruleTemplates.ts        # 五个内置模板
+│   ├── ruleTemplates.ts        # 五个内置模板 + 实例化
 │   ├── indexedDBStorage.ts     # CurlFilterDB：配置、规则、历史、备份
 │   └── storageMigration.ts     # 旧版 localStorage → IndexedDB 迁移
+├── theme/                      # 主题模式上下文、AntD 明暗算法、CSS 变量
+├── hooks/                      # useMediaQuery、useAppMessage（带主题上下文的 AntD message）
 ├── types/filterRules.ts        # 规则、上下文、结果、历史类型
 ├── i18n/                       # 中英文字案
 └── test/setup.ts               # Vitest 初始化
+
+skills/curl-filter/            # Agent Skill：SKILL.md、参考文档与命令行
+└── scripts/curl-filter.mjs    # 直接 import src/utils 的 Node 命令行（同一套引擎）
 ```
 
 一次过滤的数据流：
 
 1. `parseCurl(text)` 产出结构化的 `ParsedCurl`（URL、方法、请求头、查询参数、表单数据、JSON 请求体）。
 2. `FilterEngine.applyFilters(context)` 按目标分组、按优先级排序，应用启用的规则，返回带 `appliedRules` 和 `warnings` 的 `FilterResult`。
-3. 主组件用过滤结果重建 cURL 字符串，并写入一条历史记录。
+3. 主组件用过滤结果重建 cURL 字符串，展示 `changeSummary` 差异，并写入一条历史记录。
 
 规则和历史都存在浏览器 IndexedDB（`CurlFilterDB`，四个 object store）里，不会发往任何服务器。
+`shareState.ts` 刻意只用 Web 标准 API，以保证网页与命令行编码出的链接完全一致。
 
 ## 已知限制
 
 - 解析器识别 `-X` / `--request`、`-H` / `--header`、`-d` / `--data` / `--data-raw` 以及裸 URL。`-b`、`-F`、`--compressed` 等其他参数不被处理，重建命令时会丢失。
 - 过滤只作用于 JSON 请求体的顶层字段，不会递归遍历嵌套对象。
 - 数据按浏览器隔离。清除站点数据会同时清掉规则和历史；换设备请用导出/导入。
+- 分享链接只编码在 `#` 片段里，且是单向的：网页只导入，不会把状态写回 Agent。规则很多时链接会变长，也会留在浏览器历史里。
+- Agent Skill 的命令行需要 Node 22.18+。它的 `scripts/engine/` 快照与 `src/utils` 逐字节一致（有单测守护）；改完引擎后跑一次 `node skills/curl-filter/scripts/sync-engine.mjs`。
 - 生产包是约 666 kB 的单个 chunk，暂未做代码分割。
 
 ## 贡献

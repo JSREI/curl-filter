@@ -2,9 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>cURL 过滤器</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Strip browser noise out of DevTools cURL commands. Runs entirely in your browser — no backend, no account."
+    />
+    <meta name="theme-color" content="#0f8f63" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1513" media="(prefers-color-scheme: dark)" />
+    <title>cURL Filter</title>
+    <script>
+      // 在首帧渲染前定下主题，避免深色系统上先闪一下白底。
+      // 与 src/theme/ThemeModeContext.tsx 共用同一个 localStorage 键与解析规则。
+      (function () {
+        try {
+          var stored = localStorage.getItem('curl-filter-theme');
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = stored === 'light' || stored === 'dark' ? stored : prefersDark ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', resolved);
+          document.documentElement.style.colorScheme = resolved;
+        } catch (e) {
+          /* 隐私模式下 localStorage 不可用时按浏览器默认走 */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

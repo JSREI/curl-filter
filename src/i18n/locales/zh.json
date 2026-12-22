@@ -1,8 +1,10 @@
 {
   "app": {
     "title": "cURL 过滤器",
-    "subtitle": "把从浏览器复制出来的 cURL 命令去掉浏览器噪音，再拿去导入 Postman、Apifox 或 Coze 插件",
-    "footer": "所有处理都在浏览器本地完成。规则和历史保存在 IndexedDB，不会离开这台设备。"
+    "subtitle": "从 DevTools 复制的 cURL 里剔掉浏览器噪音，再拿去导入 Postman、Apifox、Coze 插件或交给 AI Agent",
+    "tagline": "粘贴 → 过滤 → 复制",
+    "footer": "全部处理都在浏览器本地完成，规则和历史保存在 IndexedDB，数据不会离开这台设备。",
+    "privacyShort": "本地运行 · 无后端 · 无账号"
   },
   "buttons": {
     "ruleManagement": "规则",
@@ -37,25 +39,84 @@
     "templateSelector": "模板",
     "ruleStatistics": "统计"
   },
+  "nav": {
+    "rules": "规则",
+    "preview": "预览",
+    "history": "历史",
+    "agent": "接入 Agent",
+    "sourceCode": "查看源码",
+    "switchLanguage": "切换语言"
+  },
+  "theme": {
+    "themeLight": "浅色",
+    "themeDark": "深色",
+    "themeSystem": "跟随系统",
+    "themeLabel": "主题",
+    "themeSwitchToDark": "切换到深色主题",
+    "themeSwitchToLight": "切换到浅色主题"
+  },
+  "onboarding": {
+    "title": "先选一套起步规则",
+    "description": "规则决定哪些请求头、参数和请求体字段会被留下。模板可以随时再改，也可以自己逐条添加规则。",
+    "templateHint": "应用后立即生效，也可以再切到「自己配置」",
+    "startWithTemplate": "应用 «{{name}}»",
+    "apply": "应用此模板",
+    "buildFromStarter": "自己配置",
+    "customHint": "空白起步，逐条添加",
+    "recommended": "推荐",
+    "loadExample": "先加载示例命令"
+  },
   "input": {
     "curlCommand": "粘贴 cURL",
     "placeholder": "curl 'https://api.example.com/users' -H 'authorization: Bearer ...'",
-    "filteredCommand": "干净的 cURL"
+    "filteredCommand": "干净的 cURL",
+    "useExample": "使用示例",
+    "clear": "清空",
+    "reparse": "重新解析",
+    "pasteHint": "从 Chrome / Edge DevTools 的请求上右键「Copy as cURL」即可"
   },
   "validation": {
     "mustStartWithCurl": "命令应该以 \"curl\" 开头",
     "noUrl": "没有检测到有效的 URL",
-    "valid": "检测到有效的 cURL 命令"
+    "valid": "已识别为有效 cURL 命令"
   },
   "summary": {
     "appliedRules": "应用规则",
     "headers": "保留请求头",
     "queryParams": "保留参数",
-    "warnings": "警告"
+    "warnings": "警告",
+    "removed": "已删除 {{count}} 项",
+    "unchanged": "没有命中任何删除规则",
+    "keptTitle": "保留 {{count}} 项",
+    "collapsedHint": "重复的浏览器头被规则匹配后会直接略过，这里只汇总每一项的去留。"
   },
   "output": {
     "empty": "还没有过滤结果",
-    "emptyHint": "粘贴命令并应用规则，或者先加载示例。"
+    "emptyHint": "粘贴一条命令并应用规则，或先加载示例。",
+    "copy": "复制",
+    "copyLink": "复制分享链接",
+    "openPreview": "查看逐项对比",
+    "download": "下载 .txt"
+  },
+  "share": {
+    "dialogTitle": "通过链接带上命令和规则",
+    "dialogIntro": "链接把命令和当前规则编码在地址的 # 片段里。片段不会发往服务器，也不出现在 Referer 中，但会留在浏览器历史里——分享前留意命令中是否带有凭据。",
+    "urlLabel": "链接",
+    "copyUrl": "复制链接",
+    "includeCommand": "包含命令",
+    "includeRules": "包含规则",
+    "nothingSelected": "至少勾选一项",
+    "tooLarge": "内容过长，浏览器和聊天软件可能截断链接，建议只带命令或不带规则",
+    "success": "链接已复制",
+    "failed": "无法复制，请手动选中",
+    "loadedTitle": "已从链接导入",
+    "loadedWithRules": "已载入命令和 {{count}} 条规则",
+    "loadedCommandOnly": "已载入命令",
+    "applySharedRules": "替换现有规则",
+    "keepLocalRules": "保留本地规则",
+    "rulesConflict": "链接中的规则与本地不同：按链接的 {{count}} 条规则替换，还是保留本地规则只带命令？",
+    "invalid": "链接无法解析：{{reason}}",
+    "badge": "链接导入"
   },
   "messages": {
     "inputRequired": "请先粘贴 cURL 命令",
@@ -82,7 +143,8 @@
     "configExportSuccess": "配置已导出",
     "configExportFailed": "导出失败",
     "fileReadFailed": "无法读取文件",
-    "configSaveFailed": "无法保存配置"
+    "configSaveFailed": "无法保存配置",
+    "templateApplied": "已应用模板 «{{name}}»，共 {{count}} 条规则"
   },
   "rules": {
     "enabledCount": "已启用 {{enabled}} / {{total}} 条规则",
@@ -103,7 +165,13 @@
     "editRule": "编辑规则",
     "deleteRule": "删除规则",
     "empty": "还没有规则。可以手动添加，或者从模板开始。",
-    "priorityLabel": "优先级"
+    "priorityLabel": "优先级",
+    "statTotal": "规则总数",
+    "statEnabled": "已启用",
+    "statDisabled": "已禁用",
+    "statByTarget": "按目标分布",
+    "statByAction": "按动作分布",
+    "statByMatchMode": "按匹配方式分布"
   },
   "ruleEditor": {
     "basicInfo": "基本信息",
@@ -177,10 +245,38 @@
     "favoriteRecords": "收藏数",
     "tagCount": "标签数"
   },
+  "agent": {
+    "title": "接入 AI Agent",
+    "tabSkill": "Agent Skill",
+    "tabLink": "分享链接",
+    "tabPreview": "对比预览",
+    "intro": "这个站点是纯静态的：没有后端，规则只存在你的浏览器里。因此 Agent 不能「调用」网页，而是通过两种可靠的方式与它交换状态——一条能自包含规则和命令的链接，或者一份和网页共用同一套过滤引擎的命令行脚本。",
+    "linkTitle": "用链接把状态交给 Agent",
+    "linkBody": "把命令和规则编码成站点地址的 # 片段，本地 Agent 直接 fetch 或打开这条链接就能拿到完整状态。片段不会随请求发往 GitHub Pages，也不会出现在 Referer 里。",
+    "linkHow": "在「复制分享链接」里勾选命令与规则，把生成的链接丢给 Agent，例如让它打开链接读取规则、或把链接交给浏览器。",
+    "linkLimit": "限制：链接会留在本地历史；命令里的 Cookie / Token 会一并带过去，分享前请自行判断。",
+    "copyExample": "复制示例命令",
+    "skillTitle": "一个 Agent Skill：让 CLI 用同一套引擎跑",
+    "skillBody": "仓库里的 skills/curl-filter/ 是一个标准的 Claude Code Agent Skill，附带一个零依赖 Node 脚本，直接复用网页所用的 curlParser / filterEngine / curlBuilder。Agent 可以在本地对任意命令和规则 JSON 做过滤，不必经过浏览器。",
+    "skillSteps": [
+      "把仓库里的 skills/curl-filter/ 复制到 ~/.claude/skills/ 或项目的 .claude/skills/",
+      "首次使用需信任该文件夹，之后 Claude Code 会自动发现这个 Skill",
+      "在网页里「导出」规则成 JSON，交给脚本用 --rules 读取"
+    ],
+    "skillCli": "脚本用法",
+    "skillCap": "Skill 自带网页引擎的快照，可以脱离仓库运行；但它读不了你浏览器里的 IndexedDB，所以规则要通过导出 JSON 或链接片段传给它。",
+    "nextTitle": "还在路上的能力",
+    "nextItems": [
+      "WebMCP：让浏览器把页面内工具直接暴露给同源的 Agent 进程（规范仍在演进，暂不作为依赖）",
+      "本地回环桥接：由本地 CLI 起一个 HTTP 服务，网页按需同步规则——可行，但要处理 CORS、私网访问授权和 DNS 重绑定，属于后续增强"
+    ]
+  },
   "tooltips": {
     "viewSourceCode": "查看源码",
     "copyToClipboard": "复制到剪贴板",
-    "applyFilterShortcut": "应用规则 (Ctrl+Enter)"
+    "applyFilterShortcut": "应用规则 (Ctrl+Enter)",
+    "clearShortcut": "清空 (Ctrl+K)",
+    "rulesShortcut": "打开规则 (Ctrl+M)"
   },
   "dialogs": {
     "filterRuleManagement": "过滤规则",
@@ -194,7 +290,14 @@
     "apiTest": "API 测试",
     "minimal": "最小化请求",
     "keepAll": "完整保留",
-    "selectTemplate": "选择规则模板"
+    "selectTemplate": "选择规则模板",
+    "descriptions": {
+      "auth-only": "只保留认证相关的请求头，删除其他所有信息",
+      "debug-cleanup": "删除浏览器调试相关的请求头和参数，保留业务相关信息",
+      "api-test": "保留 API 测试所需的基本信息，清理浏览器特定信息",
+      "minimal": "只保留最基本的请求信息，删除所有可选内容",
+      "keep-all": "保留所有信息，不做任何过滤（用于对比和调试）"
+    }
   },
   "targets": {
     "headers": "请求头",

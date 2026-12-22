@@ -384,3 +384,22 @@ export function getTemplateCategories(): string[] {
   const categories = new Set(BUILT_IN_TEMPLATES.map(template => template.category));
   return Array.from(categories);
 }
+
+/**
+ * 把模板的规则实例化：补上存储层需要的 id 与时间戳
+ *
+ * 网页与 Agent Skill 的 CLI 共用这一份逻辑，避免两边生成的规则字段不一致。
+ */
+export function instantiateTemplate(template: RuleTemplate, now: string = new Date().toISOString()): FilterRule[] {
+  return template.rules.map((rule, index) => ({
+    ...rule,
+    id: `template_${template.id}_${Date.now()}_${index}`,
+    createdAt: now,
+    updatedAt: now
+  }));
+}
+
+/**
+ * 首页「推荐」模板：调试清理覆盖最常见的浏览器噪音，对多数命令都不会误删
+ */
+export const RECOMMENDED_TEMPLATE_ID = 'debug-cleanup';
