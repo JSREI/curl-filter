@@ -31,7 +31,9 @@ jobs:
       - name: 设置 Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # 需要 22.18+：Agent Skill 的 CLI 用 node:module 的 registerHooks，
+          # 并依赖 Node 内置的类型剥离直接运行 .ts 引擎源码。
+          node-version: '22'
           cache: 'npm'
           
       - name: 安装依赖

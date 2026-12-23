@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `server-url.txt` declaring the live GitHub Pages URL
 
 ### Fixed
+- CI ran on Node 20, but the Agent Skill CLI needs Node 22.18+ (`node:module` `registerHooks` plus built-in type stripping); the workflow now pins Node 22 and the CLI suite skips itself with a clear reason on older runtimes
 - The `RuleManager` deletion test failed intermittently on the 5 s default timeout; `testTimeout` is now 15 s for the antd/jsdom component tests
 - Query parameters were appended twice when rebuilding the command
 - `delete_all` rules emptying a JSON body or query params fell back to the original data on output

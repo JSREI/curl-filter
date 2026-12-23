@@ -11,6 +11,21 @@ import { BUILT_IN_TEMPLATES, instantiateTemplate } from '../ruleTemplates'
 const CLI = join(process.cwd(), 'skills/curl-filter/scripts/curl-filter.mjs')
 
 /**
+ * CLI 依赖 Node 22.18+：node:module 的 registerHooks 与内置 TypeScript 类型剥离。
+ * 低于这个版本时脚本本身就跑不起来（会报模块解析错误），与其让断言给出误导性的
+ * 「缺少规则来源」失败，不如整组跳过并把原因写清楚。CI 固定用 Node 22。
+ */
+const MIN_NODE = { major: 22, minor: 18 }
+
+function supportsTypeStripping(): boolean {
+  const major = Number(process.versions.node.split('.')[0])
+  const minor = Number(process.versions.node.split('.')[1])
+  return major > MIN_NODE.major || (major === MIN_NODE.major && minor >= MIN_NODE.minor)
+}
+
+const CLI_SUPPORTED = supportsTypeStripping()
+
+/**
  * 命令行与网页共用同一套引擎，因此用同一份输入跑两边，断言结果一致。
  * 这条测试既覆盖 CLI 参数解析，也守住「两边行为漂移」的风险。
  */
@@ -51,7 +66,9 @@ function webFilter(curl: string, templateId: string): string {
 const SAMPLE_CURL =
   "curl 'https://api.example.com/users?page=1&utm_source=web' -H 'accept: application/json' -H 'authorization: Bearer abc' -H 'user-agent: Mozilla/5.0' -H 'sec-fetch-mode: cors'"
 
-describe('curl-filter CLI', () => {
+describe.skipIf(!CLI_SUPPORTED)(
+  `curl-filter CLI (needs Node ${MIN_NODE.major}.${MIN_NODE.minor}+, running ${process.versions.node})`,
+  () => {
   it('lists built-in templates', () => {
     const { status, stdout } = runCli(['--list-templates'])
     expect(status).toBe(0)

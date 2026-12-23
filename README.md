@@ -158,7 +158,7 @@ Open **http://localhost:25521/curl-filter/**. Both parts matter:
 | `npm run preview` | Serve the production build locally |
 | `npm run type-check` | `tsc -b` across the project references |
 | `npm run lint` | ESLint over source and tests |
-| `npm run test:run` | Vitest, 91 unit tests, single run |
+| `npm run test:run` | Vitest, 91 unit tests, single run (the CLI suite needs Node 22.18+ and is skipped below that) |
 | `npm run test` | Vitest in watch mode |
 | `npm run test:coverage` | Vitest with coverage |
 | `npm run skill:sync` | Regenerate the Agent Skill's engine snapshot from `src/utils` |

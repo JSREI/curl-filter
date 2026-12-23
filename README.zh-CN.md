@@ -158,7 +158,7 @@ npm run dev
 | `npm run preview` | 本地预览生产构建 |
 | `npm run type-check` | 按项目引用执行 `tsc -b` |
 | `npm run lint` | 对源码和测试执行 ESLint |
-| `npm run test:run` | Vitest 单次运行，91 个单元测试 |
+| `npm run test:run` | Vitest，91 个单元测试，单次运行（CLI 用例需要 Node 22.18+，更低版本自动跳过） |
 | `npm run test` | Vitest 监听模式 |
 | `npm run test:coverage` | Vitest 带覆盖率 |
 | `npm run skill:sync` | 从 `src/utils` 重新生成 Agent Skill 的引擎快照 |
