@@ -110,6 +110,8 @@ body {
   align-items: flex-start;
   gap: 14px;
   min-width: 0;
+  color: inherit;
+  text-decoration: none;
 }
 
 .brand-mark {
@@ -137,6 +139,47 @@ body {
   letter-spacing: -0.01em;
 }
 
+.brand-title:hover {
+  color: var(--app-accent);
+}
+
+/* 主导航：贴在品牌右侧，选中项用底色 + 强调色，而不是单纯加粗 */
+.masthead-nav {
+  margin-left: 8px;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: var(--app-ink-soft);
+  font-size: 13.5px;
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.nav-link:hover {
+  background: var(--app-surface-sunken);
+  color: var(--app-ink);
+}
+
+.nav-link-active {
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-weight: 600;
+}
+
+.nav-link-active:hover {
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.nav-link-icon {
+  font-size: 13px;
+}
+
 .brand-tagline {
   font-size: 12.5px;
   color: var(--app-muted);
@@ -154,10 +197,6 @@ body {
 
 .masthead-actions {
   margin-left: auto;
-}
-
-.agent-entry {
-  border-color: var(--app-border-strong);
 }
 
 /* ---------- 空状态引导 ---------- */
@@ -451,13 +490,6 @@ body {
 }
 
 /* ---------- 页脚 ---------- */
-.footer-note {
-  margin-top: 32px !important;
-  margin-bottom: 0 !important;
-  color: var(--app-muted) !important;
-  font-size: 12.5px;
-  text-align: center;
-}
 
 /* ---------- 分享链接弹窗 ---------- */
 .share-url {
@@ -474,27 +506,22 @@ body {
   line-height: 1.6;
 }
 
-/* ---------- Agent 抽屉 ---------- */
-.agent-drawer .ant-drawer-body {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.agent-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-
-.agent-panel {
-  margin-top: 4px;
-}
-
+/* ---------- Agent 页：共用的文字块与代码块 ---------- */
 .agent-intro {
   font-size: 13px !important;
   line-height: 1.65;
   margin: 0 !important;
+}
+
+/* 步骤条标题是整句说明，允许换行并把序号与文字对齐（抽屉改页面后同样需要） */
+.agent-steps .ant-steps-item-title {
+  white-space: normal !important;
+  line-height: 1.55 !important;
+  font-size: 13px;
+}
+
+.agent-steps .ant-steps-item-icon {
+  margin-top: 2px;
 }
 
 .agent-code {
@@ -513,17 +540,6 @@ body {
 .agent-roadmap {
   padding-top: 16px;
   border-top: 1px dashed var(--app-border);
-}
-
-/* Steps 步骤标题是整句说明，需要允许换行并与序号左对齐 */
-.agent-drawer .ant-steps-item-title {
-  white-space: normal !important;
-  line-height: 1.55 !important;
-  font-size: 13px;
-}
-
-.agent-drawer .ant-steps-item-icon {
-  margin-top: 2px;
 }
 
 .agent-roadmap h5 {
@@ -964,6 +980,376 @@ body {
 
   .panel .ant-card-body {
     padding: 12px 12px 14px;
+  }
+}
+
+
+/* ---------- 首页 ---------- */
+.home-page {
+  display: flex;
+  flex-direction: column;
+  gap: 44px;
+}
+
+.home-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-section-title {
+  margin: 0 !important;
+}
+
+.home-section-lead {
+  max-width: 64ch;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* 首屏：左文案 + 右演示，演示在小屏沉到下方 */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.hero-eyebrow {
+  align-self: flex-start;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.hero-title {
+  margin: 0 !important;
+  font-size: clamp(28px, 3.6vw, 42px) !important;
+  line-height: 1.18 !important;
+  letter-spacing: -0.015em;
+  max-width: 22ch;
+}
+
+.hero-lead {
+  margin: 0 !important;
+  max-width: 56ch;
+  color: var(--app-muted);
+  font-size: 14.5px;
+  line-height: 1.75;
+}
+
+.hero-actions {
+  margin-top: 4px;
+}
+
+.hero-facts {
+  margin-top: 2px;
+}
+
+.hero-fact {
+  color: var(--app-muted) !important;
+  font-size: 12.5px;
+}
+
+.hero-fact .anticon {
+  margin-right: 4px;
+  color: var(--app-accent);
+}
+
+/* 演示：原始 vs 过滤后，被删除的行加删除线 */
+.hero-demo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.demo-panel {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+}
+
+.demo-panel-before {
+  background: var(--app-surface-sunken);
+}
+
+.demo-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.demo-panel-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--app-ink-soft);
+}
+
+.demo-row {
+  display: flex;
+  gap: 8px;
+  padding: 3px 0;
+  font-family: var(--app-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.demo-key {
+  flex: 0 0 92px;
+  color: var(--app-muted);
+}
+
+.demo-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--app-ink-soft);
+}
+
+.demo-row-doomed {
+  opacity: 0.45;
+}
+
+.demo-row-doomed .demo-value {
+  text-decoration: line-through;
+  text-decoration-color: var(--app-danger);
+}
+
+.demo-row-kept .demo-value {
+  color: var(--app-ink);
+}
+
+.demo-arrow {
+  flex: none;
+  color: var(--app-accent);
+  font-size: 16px;
+}
+
+.demo-more {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--app-border);
+  color: var(--app-muted);
+  font-size: 11.5px;
+}
+
+/* 三步卡片 */
+.home-step-card {
+  height: 100%;
+  border: 1px solid var(--app-border) !important;
+  border-radius: var(--app-radius) !important;
+  box-shadow: var(--app-shadow) !important;
+}
+
+.home-step-card .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-step-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-step-title {
+  font-size: 14px;
+}
+
+.home-step-body {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* 能力卡片 */
+.home-feature-card {
+  height: 100%;
+  border: 1px solid var(--app-border) !important;
+  border-radius: var(--app-radius) !important;
+  box-shadow: var(--app-shadow) !important;
+}
+
+.home-feature-lead {
+  margin: 0 0 4px !important;
+  font-size: 13px;
+}
+
+.model-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.model-term {
+  font-size: 13px;
+}
+
+.model-detail {
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.where-tag {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+/* 模板入口：可点击的整卡按钮 */
+.home-template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.home-template-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  text-align: left;
+  cursor: pointer;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface-sunken);
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.home-template-card:hover {
+  border-color: var(--app-border-strong);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+}
+
+.home-template-card-active {
+  border-color: var(--app-accent);
+  background: var(--app-accent-soft);
+}
+
+.home-template-desc {
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* 收尾 CTA */
+.home-cta {
+  padding: 22px 24px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  background: linear-gradient(140deg, var(--app-accent-soft) 0%, var(--app-surface) 70%);
+  box-shadow: var(--app-shadow);
+}
+
+.home-cta-title {
+  margin: 0 0 4px !important;
+}
+
+/* ---------- 独立页面（Agent 接入） ---------- */
+.agent-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.page-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 70ch;
+}
+
+.page-intro > .ant-tag {
+  align-self: flex-start;
+  margin: 0;
+}
+
+.page-title {
+  margin: 0 !important;
+  font-size: clamp(24px, 2.8vw, 32px) !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.01em;
+}
+
+.page-lead {
+  margin: 0 !important;
+  color: var(--app-muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.agent-page-card {
+  padding: 16px 18px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow);
+}
+
+.agent-page-note {
+  background: var(--app-surface-sunken);
+}
+
+/* ---------- 页脚 ---------- */
+.site-footer {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--app-border);
+}
+
+.footer-privacy {
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.footer-links {
+  font-size: 12.5px;
+}
+
+/* ---------- 小屏：首页与页面下沉 ---------- */
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .hero-title {
+    max-width: none;
+  }
+
+  /* 窄屏下两张演示面板并排会让每行都截断，改成上下叠放 */
+  .hero-demo {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .demo-arrow {
+    align-self: center;
+    transform: rotate(90deg);
   }
 }
 

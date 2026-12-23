@@ -12,7 +12,9 @@
     "history": "History",
     "agent": "Use with an agent",
     "sourceCode": "View source",
-    "switchLanguage": "Switch language"
+    "switchLanguage": "Switch language",
+    "menu": "Menu",
+    "openFilter": "Open the filter"
   },
   "theme": {
     "themeLight": "Light",
@@ -269,7 +271,10 @@
     "nextItems": [
       "WebMCP: let a browser expose in-page tools to a same-origin agent (the spec is still evolving — not a dependency here)",
       "Localhost bridge: a local CLI runs an HTTP server so the page can sync rules on demand — feasible, but needs CORS, local-network permission and DNS-rebinding defenses, so it's a later enhancement"
-    ]
+    ],
+    "previewLead": "Go to the filter to compare the original and cleaned command header by header.",
+    "privacyTitle": "What leaves your machine: nothing",
+    "privacyBody": "The page is static and has no backend. Rules and history live in your browser's IndexedDB; a share link stays in the URL's # fragment, which the browser never sends to a server."
   },
   "tooltips": {
     "viewSourceCode": "View source code",
@@ -345,5 +350,58 @@
     "cleanCommand": "Clean command",
     "originalJson": "Original JSON",
     "filteredJson": "Filtered JSON"
+  },
+  "pages": {
+    "home": "Home",
+    "filter": "Filter",
+    "agent": "Agent integration"
+  },
+  "home": {
+    "eyebrow": "DevTools cURL, cleaned",
+    "headline": "Turn a noisy “Copy as cURL” into a request you can actually read",
+    "lead": "Chrome and Edge write about 20 headers and tracking params into every copied request. Paste it here, pick a rule set, and get back a short command with the browser noise removed — ready for Postman, Apifox, a Coze plugin, docs or an AI agent.",
+    "ctaPrimary": "Clean a command now",
+    "ctaTemplate": "Start with “{{name}}”",
+    "factLocal": "Runs in your browser",
+    "factNoAccount": "No account, no backend",
+    "factAgents": "Flagship path for local agents",
+    "demoBefore": "What DevTools gives you",
+    "demoBeforeTag": "noisy",
+    "demoAfter": "What you paste into your tool",
+    "demoAfterTag": "{{count}} removed",
+    "demoMore": "+ {{count}} more removed",
+    "howTitle": "Three steps, nothing to install",
+    "howLead": "No login and no upload — the whole cycle happens in this tab.",
+    "step1Title": "1. Copy the request",
+    "step1Body": "Right-click any request in Chrome or Edge DevTools and choose “Copy as cURL”.",
+    "step2Title": "2. Paste and pick rules",
+    "step2Body": "Paste it into the filter, then start from a template or build rules header by header.",
+    "step3Title": "3. Copy the clean command",
+    "step3Body": "Every removed header is listed so you can see exactly what happened before you paste it on.",
+    "modelTitle": "Rules are the product",
+    "modelLead": "A rule is a sentence: on this target, do this action, when it matches this way, at this priority.",
+    "modelTarget": "Target",
+    "modelTargetDetail": "Headers, query params, form fields or top-level JSON keys",
+    "modelAction": "Action",
+    "modelActionDetail": "Delete matching items, keep matching items, delete everything or keep everything",
+    "modelMatch": "Match mode",
+    "modelMatchDetail": "Exact, contains, starts with, ends with, or a regex",
+    "modelPriority": "Priority",
+    "modelPriorityDetail": "Higher runs first, so “keep authorization” can survive a “delete all headers”",
+    "whereTitle": "Where the result goes",
+    "whereLead": "Anywhere a long browser command was getting in the way:",
+    "whereItems": [
+      "Postman",
+      "Apifox",
+      "Insomnia",
+      "Coze plugin",
+      "API docs",
+      "Shell scripts",
+      "AI agents"
+    ],
+    "templatesTitle": "Start from a template",
+    "templatesLead": "Pick one and you land on the filter with the rules already loaded.",
+    "ctaTitle": "Ready when you are",
+    "ctaLead": "Paste one command and see the diff — it takes a few seconds."
   }
 }

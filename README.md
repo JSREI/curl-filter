@@ -47,10 +47,22 @@ Deleting them by hand is slow and easy to get wrong (removing `Authorization` by
 
 ## Usage
 
+### Pages
+
+The site is a small multi-page app driven by the URL hash, so every page can be linked, refreshed and shared on static hosting without a server rewrite:
+
+| Page | URL | What it is for |
+|---|---|---|
+| Home | `#/` (also the bare URL) | Explains what the tool is and the problem it solves, with a before/after demo and one-click templates |
+| Filter | `#/filter` | The working screen: paste, apply rules, inspect the diff, copy |
+| Agent integration | `#/agent` | The Agent Skill, the share-link bridge, and what stays on your machine |
+
+A share link (`#s=…`) always lands on the Filter page and imports its payload there. An unknown hash falls back to Home rather than showing a blank page.
+
 ### Quick start
 
-1. Open the [live demo](https://jsrei.github.io/curl-filter/) or run it locally.
-2. On first visit, pick a starter template from the cards at the top (the page offers all five), or click **Set up manually**.
+1. Open the [live demo](https://jsrei.github.io/curl-filter/) or run it locally — you land on **Home**, which explains the tool and offers the templates.
+2. Pick a starter template from that page (or click **Clean a command now** to go straight to the filter with nothing preselected); either way the rules are saved before the Filter page loads.
 3. Paste a cURL command from DevTools into the **Paste cURL** panel.
 4. Refine rules from the **Rules** button (`Ctrl+M`) if you like; the result updates automatically.
 5. Copy the clean command, or grab a **share link** that carries the command and rules.
@@ -184,11 +196,13 @@ Because `base` is `/curl-filter/`, the build is only correct at a path of that s
 src/
 ├── components/
 │   ├── CurlFilter.tsx          # Main screen: state, debounce, shortcuts, output rebuild, share-link import
-│   ├── AppHeader.tsx           # Brand, tagline, language / source / agent entry
 │   ├── OnboardingPanel.tsx     # First-run template picker on the main screen
 │   ├── ChangeSummaryPanel.tsx  # Expandable per-target list of kept / removed items
 │   ├── ShareLinkDialog.tsx     # Builds the #s= share link
-│   ├── AgentDrawer.tsx         # Agent integration guide (skill + share link)
+│   ├── HomePage.tsx            # Home: what it is, before/after demo, step-by-step, templates
+│   ├── AgentPage.tsx           # Agent integration page (skill + share link)
+│   ├── Footer.tsx              # Privacy note and page links
+│   ├── AppHeader.tsx           # Brand plus the main nav (hamburger menu on phones)
 │   ├── ThemeToggle.tsx         # Light / dark / system switch
 │   ├── HistoryManager/         # History list, search, favorites, tags, statistics
 │   └── RuleManager/            # Rule CRUD (table + mobile cards), editor, templates, stats, effect preview
@@ -203,8 +217,9 @@ src/
 │   ├── ruleTemplates.ts        # Five built-in templates + instantiation
 │   ├── indexedDBStorage.ts     # CurlFilterDB: config, rules, history, backups
 │   └── storageMigration.ts     # Legacy localStorage → IndexedDB migration
+├── router/                     # Hash routes (#/, #/filter, #/agent) and share-hash detection
 ├── theme/                      # Theme mode context, AntD dark/light algorithms, CSS tokens
-├── hooks/                      # useMediaQuery, useAppMessage (contextual AntD message)
+├── hooks/                      # useHashRoute, useMediaQuery, useAppMessage (contextual AntD message)
 ├── types/filterRules.ts        # All rule, context, result, and history types
 ├── i18n/                       # English and Chinese strings
 └── test/setup.ts               # Vitest setup

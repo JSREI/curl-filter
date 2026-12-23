@@ -48,3 +48,9 @@ export function applyThemeMode(mode: ThemeMode): void {
     // ignore
   }
 }
+
+/** 在文档上落地主题：CSS 变量（[data-theme]）与浏览器原生控件（color-scheme）都读它 */
+export function applyResolvedTheme(resolved: ResolvedTheme): void {
+  document.documentElement.setAttribute('data-theme', resolved);
+  document.documentElement.style.colorScheme = resolved;
+}

@@ -45,7 +45,9 @@
     "history": "历史",
     "agent": "接入 Agent",
     "sourceCode": "查看源码",
-    "switchLanguage": "切换语言"
+    "switchLanguage": "切换语言",
+    "menu": "导航",
+    "openFilter": "打开过滤器"
   },
   "theme": {
     "themeLight": "浅色",
@@ -269,7 +271,10 @@
     "nextItems": [
       "WebMCP：让浏览器把页面内工具直接暴露给同源的 Agent 进程（规范仍在演进，暂不作为依赖）",
       "本地回环桥接：由本地 CLI 起一个 HTTP 服务，网页按需同步规则——可行，但要处理 CORS、私网访问授权和 DNS 重绑定，属于后续增强"
-    ]
+    ],
+    "previewLead": "去过滤器页，逐项对比原始命令和清洗后的命令。",
+    "privacyTitle": "离开这台设备的数据：没有",
+    "privacyBody": "这个站点是纯静态的，没有后端。规则和历史存在浏览器的 IndexedDB 里；分享链接放在 URL 的 # 片段中，浏览器不会把它发往服务器。"
   },
   "tooltips": {
     "viewSourceCode": "查看源码",
@@ -345,5 +350,58 @@
     "cleanCommand": "干净命令",
     "originalJson": "原始 JSON",
     "filteredJson": "过滤后 JSON"
+  },
+  "pages": {
+    "home": "首页",
+    "filter": "过滤器",
+    "agent": "Agent 接入"
+  },
+  "home": {
+    "eyebrow": "DevTools cURL 清洗",
+    "headline": "把又长又脏的 cURL，整理成能用的请求",
+    "lead": "从 Chrome / Edge 复制一条请求，会带上 20 来个请求头和一堆跟踪参数。粘到这里，选一套规则，拿回一条去掉浏览器噪音的短命令 —— 可以直接导入 Postman、Apifox、Coze 插件，写进文档，或交给 AI Agent。",
+    "ctaPrimary": "现在清洗一条命令",
+    "ctaTemplate": "用「{{name}}」开始",
+    "factLocal": "全程在浏览器里运行",
+    "factNoAccount": "无需账号、没有后端",
+    "factAgents": "本地 Agent 可离线复用",
+    "demoBefore": "DevTools 复制出来的样子",
+    "demoBeforeTag": "噪音很多",
+    "demoAfter": "粘进工具里的样子",
+    "demoAfterTag": "去掉 {{count}} 项",
+    "demoMore": "还有 {{count}} 项被删除",
+    "howTitle": "三步，不用装任何东西",
+    "howLead": "不用登录、不上传，整个流程就在这个标签页里完成。",
+    "step1Title": "1. 复制请求",
+    "step1Body": "在 Chrome / Edge 的开发者工具里右键任意请求，选「Copy as cURL」。",
+    "step2Title": "2. 粘贴并选规则",
+    "step2Body": "粘进过滤器，可以从模板起步，也可以逐条自己配规则。",
+    "step3Title": "3. 复制干净的命令",
+    "step3Body": "每一项删掉的请求头都会列出来，粘到下游之前先看清楚发生了什么。",
+    "modelTitle": "规则才是核心",
+    "modelLead": "一条规则就是一句话：在哪个目标上、做什么动作、怎么匹配、优先级多高。",
+    "modelTarget": "目标",
+    "modelTargetDetail": "请求头、查询参数、表单字段，或 JSON 请求体的顶层字段",
+    "modelAction": "动作",
+    "modelActionDetail": "删除匹配项、保留匹配项、全部删除，或全部保留",
+    "modelMatch": "匹配方式",
+    "modelMatchDetail": "精确、包含、开头、结尾，或正则表达式",
+    "modelPriority": "优先级",
+    "modelPriorityDetail": "数字大的先执行，所以「保留 authorization」不会被「删除所有请求头」冲掉",
+    "whereTitle": "结果用在哪",
+    "whereLead": "任何被超长浏览器命令拖慢的地方：",
+    "whereItems": [
+      "Postman",
+      "Apifox",
+      "Insomnia",
+      "Coze 插件",
+      "接口文档",
+      "Shell 脚本",
+      "AI Agent"
+    ],
+    "templatesTitle": "从模板开始",
+    "templatesLead": "选一个模板，直接带着规则进入过滤器。",
+    "ctaTitle": "随时可以开始",
+    "ctaLead": "粘一条命令看看差异，几秒钟的事。"
   }
 }

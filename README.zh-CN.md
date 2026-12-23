@@ -47,10 +47,22 @@ Chrome 的「Copy as cURL」带出来的东西远不止这次请求本身：
 
 ## 使用方式
 
+### 页面
+
+站点是一个由 URL hash 驱动的小型多页应用，所以每个页面在静态托管上都能直链、刷新和分享，不需要服务端重写：
+
+| 页面 | 地址 | 用途 |
+|---|---|---|
+| 首页 | `#/`（裸地址也是首页） | 讲清楚这是什么工具、解决什么问题，配一段前后对比演示和一键模板 |
+| 过滤器 | `#/filter` | 干活的地方：粘贴、应用规则、查看差异、复制 |
+| Agent 接入 | `#/agent` | Agent Skill、分享链接这条桥梁，以及什么数据留在这台设备上 |
+
+分享链接（`#s=…`）总是落在过滤器页并在那里导入载荷；未知的 hash 回落到首页，而不是显示白屏。
+
 ### 快速开始
 
-1. 打开[在线演示](https://jsrei.github.io/curl-filter/)，或本地运行。
-2. 首次打开时，从顶部的模板卡片里选一套起步规则（五个模板都在），或者点「自己配置」。
+1. 打开[在线演示](https://jsrei.github.io/curl-filter/)，或本地运行——打开后落在**首页**，那里说明了工具用途并列出模板。
+2. 在首页选一套起步模板（或点「现在清洗一条命令」直接进过滤器、暂不选模板）；无论哪种，规则都会在过滤器页加载前写好。
 3. 把从 DevTools 复制的 cURL 命令粘进「粘贴 cURL」面板。
 4. 需要时点「规则」（`Ctrl+M`）继续调整，结果会自动更新。
 5. 复制干净命令，或用「复制分享链接」拿到一条包含命令与规则的链接。
@@ -184,11 +196,13 @@ GitHub Pages，每次推送到 `main` 由 `.github/workflows/deploy.yml` 自动�
 src/
 ├── components/
 │   ├── CurlFilter.tsx          # 主界面：状态、防抖、快捷键、输出重建、分享链接导入
-│   ├── AppHeader.tsx           # 品牌、标语、语言 / 源码 / Agent 入口
 │   ├── OnboardingPanel.tsx     # 首次打开时的模板选择
 │   ├── ChangeSummaryPanel.tsx  # 可展开的逐项目标保留/删除列表
 │   ├── ShareLinkDialog.tsx     # 生成 #s= 分享链接
-│   ├── AgentDrawer.tsx         # Agent 接入说明（Skill + 分享链接）
+│   ├── HomePage.tsx            # 首页：这是什么、前后对比、三步说明、模板
+│   ├── AgentPage.tsx           # Agent 接入页（Skill + 分享链接）
+│   ├── Footer.tsx              # 隐私说明与页面链接
+│   ├── AppHeader.tsx           # 品牌 + 主导航（手机上收进汉堡菜单）
 │   ├── ThemeToggle.tsx         # 浅色 / 深色 / 跟随系统切换
 │   ├── HistoryManager/         # 历史列表、搜索、收藏、标签、统计
 │   └── RuleManager/            # 规则 CRUD（表格 + 移动端卡片）、编辑器、模板、统计、效果预览
@@ -203,8 +217,9 @@ src/
 │   ├── ruleTemplates.ts        # 五个内置模板 + 实例化
 │   ├── indexedDBStorage.ts     # CurlFilterDB：配置、规则、历史、备份
 │   └── storageMigration.ts     # 旧版 localStorage → IndexedDB 迁移
+├── router/                     # hash 路由（#/、#/filter、#/agent）与分享片段识别
 ├── theme/                      # 主题模式上下文、AntD 明暗算法、CSS 变量
-├── hooks/                      # useMediaQuery、useAppMessage（带主题上下文的 AntD message）
+├── hooks/                      # useHashRoute、useMediaQuery、useAppMessage（带主题上下文的 AntD message）
 ├── types/filterRules.ts        # 规则、上下文、结果、历史类型
 ├── i18n/                       # 中英文字案
 └── test/setup.ts               # Vitest 初始化

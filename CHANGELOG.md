@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Multi-page navigation**: the app now has a hash router (`src/router/routes.ts`, `useHashRoute`) with three pages — **Home** (`#/`), **Filter** (`#/filter`) and **Agent integration** (`#/agent`) — plus a header nav (hamburger menu on phones) and a shared footer. Hash routing keeps the static GitHub Pages build correct on refresh and deep links without a server rewrite, and leaves the existing `#s=` share links intact (they always land on the Filter page)
+- **Home page** (`HomePage.tsx`): states the problem (a DevTools `Copy as cURL` is buried in browser headers and tracking params), a side-by-side before/after demo, three steps, the rule model (target / action / match mode / priority), where the result goes, and one-click entry into any template
+- **Agent integration page** (`AgentPage.tsx`): the drawer's content promoted to a real page — Skill setup, CLI snippets, the share-link bridge and a privacy note; the Filter page's "Preview" intent carries over via a one-shot session flag
+- Clicking a template on Home persists the rules before navigating to the Filter page, so the filter opens with them already loaded
+- `router` unit tests cover empty/known/unknown hashes, share-hash detection and href round-trips
 - **Dark mode**: light / dark / system tri-state, follows `prefers-color-scheme` by default. A small inline script in `index.html` resolves the theme before the first paint so dark systems never flash white; the header toggle flips instantly and a right-click menu pins light, dark or system (`src/theme/`)
 - All page colors moved onto CSS variables (`src/index.css`), so the custom layout follows the AntD algorithm instead of drifting in dark mode
 - **Mobile rule cards** (`RuleCardList.tsx`): under 720 px the rules table renders as cards (switch, name, action/target/match-mode tags, priority bar) instead of one-letter columns; textareas also start at 7 rows on phones
@@ -20,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The result summary replaces the old always-in-a-modal preview: a chip shows how many items were removed, and an expandable per-target list shows exactly which headers, params, form body fields and JSON keys were kept or dropped
 - Header and copy tightened in both languages; the first visit now follows the browser language instead of always defaulting to Chinese (manual choice still wins via `localStorage`)
 - Template names and descriptions are localized through i18n keys instead of displaying the Chinese strings in the English UI
-- Share/comparison details moved into an **Use with an agent** drawer plus a share-link dialog instead of a "preview" button
+- Share/comparison details moved into an **Use with an agent** drawer plus a share-link dialog instead of a "preview" button; the drawer is now the standalone Agent integration page
 - `chunkSizeWarningLimit` raised to 1400 (the antd bundle is intrinsically ~1.3 MB; no manual chunk split, which previously caused a blank page)
 - UI rebuilt on Ant Design 6 (was Material UI); MUI and Emotion dependencies removed
 - Rule management uses a sortable table with a dropdown actions menu; priority is a bar

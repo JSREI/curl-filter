@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  applyResolvedTheme,
   applyThemeMode,
   readStoredMode,
   resolveTheme,
@@ -31,8 +32,7 @@ export const ThemeModeProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const resolved = resolveTheme(mode, prefersDark);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', resolved);
-    document.documentElement.style.colorScheme = resolved;
+    applyResolvedTheme(resolved);
   }, [resolved]);
 
   const setMode = useCallback((next: ThemeMode) => {

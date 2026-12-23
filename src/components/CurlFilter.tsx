@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { Alert, Button, Card, Divider, Empty, Flex, Input, Modal, Space, Tag, Tooltip, Typography } from 'antd';
 import {
+  ApiOutlined,
   ClearOutlined,
   CopyOutlined,
   DownloadOutlined,
@@ -11,11 +12,13 @@ import {
   SettingOutlined,
   ThunderboltOutlined
 } from '@ant-design/icons';
-import AppHeader from './AppHeader';
+
 import OnboardingPanel from './OnboardingPanel';
 import ChangeSummaryPanel from './ChangeSummaryPanel';
-import AgentDrawer from './AgentDrawer';
+
 import ShareLinkDialog from './ShareLinkDialog';
+
+import { OPEN_PREVIEW_KEY } from '../router/routes';
 import { parseCurl, type ParsedCurl } from '../utils/curlParser';
 import { buildCurlFromParsed } from '../utils/curlBuilder';
 import { FilterEngine } from '../utils/filterEngine';
@@ -39,7 +42,7 @@ import { useTranslation } from 'react-i18next';
 import { useAppMessage } from '../hooks/useAppMessage';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 
-const { Text, Paragraph } = Typography;
+const { Text } = Typography;
 
 /** 一键示例：覆盖常见的浏览器噪音头，便于立刻看到效果 */
 const EXAMPLE_CURL = `curl 'https://api.example.com/users?page=1&limit=10&utm_source=web' \\
@@ -74,7 +77,19 @@ interface ShareLinkBanner {
   incoming: ExportedRule[];
 }
 
-const CurlFilter: React.FC = () => {
+interface CurlFilterProps {
+  /** 从过滤器页里点「接入 Agent」时切到独立的 Agent 页 */
+  onNavigateToAgent?: () => void;
+}
+
+const CurlFilter: React.FC<CurlFilterProps> = ({ onNavigateToAgent }) => {
+  // 从 Agent 页带过来的「要对比」意图：读到即清，避免刷新后重复弹窗
+  useEffect(() => {
+    if (sessionStorage.getItem(OPEN_PREVIEW_KEY) !== '1') return;
+    sessionStorage.removeItem(OPEN_PREVIEW_KEY);
+    setIsPreviewOpen(true);
+  }, []);
+
   const { t } = useTranslation();
   const message = useAppMessage();
 
@@ -89,7 +104,6 @@ const CurlFilter: React.FC = () => {
   const [isRuleManagerOpen, setIsRuleManagerOpen] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isHistoryManagerOpen, setIsHistoryManagerOpen] = useState(false);
-  const [isAgentOpen, setIsAgentOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [shareBanner, setShareBanner] = useState<ShareLinkBanner | null>(null);
 
@@ -463,8 +477,6 @@ const CurlFilter: React.FC = () => {
 
   return (
     <div className="workspace" data-testid="curl-filter-container">
-      <AppHeader onOpenAgent={() => setIsAgentOpen(true)} />
-
       {shareBanner && (
         <Alert
           className="share-banner"
@@ -510,6 +522,11 @@ const CurlFilter: React.FC = () => {
 
       <div className="action-bar">
         <Flex gap={8} wrap="wrap" className="action-bar-actions">
+          {onNavigateToAgent && (
+            <Button icon={<ApiOutlined />} onClick={onNavigateToAgent}>
+              {t('nav.agent')}
+            </Button>
+          )}
           <Tooltip title={t('tooltips.rulesShortcut')}>
             <Button icon={<SettingOutlined />} onClick={() => setIsRuleManagerOpen(true)}>
               {t('nav.rules')}
@@ -734,15 +751,6 @@ const CurlFilter: React.FC = () => {
         />
       </Modal>
 
-      <AgentDrawer
-        open={isAgentOpen}
-        onClose={() => setIsAgentOpen(false)}
-        onOpenPreview={() => {
-          setIsAgentOpen(false);
-          handleOpenPreview();
-        }}
-      />
-
       <ShareLinkDialog
         open={isShareOpen}
         onClose={() => setIsShareOpen(false)}
@@ -751,7 +759,6 @@ const CurlFilter: React.FC = () => {
         rules={rules}
       />
 
-      <Paragraph className="footer-note">{t('app.footer')}</Paragraph>
     </div>
   );
 };
