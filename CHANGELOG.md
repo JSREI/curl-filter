@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - All page colors moved onto CSS variables (`src/index.css`), so the custom layout follows the AntD algorithm instead of drifting in dark mode
 - **Mobile rule cards** (`RuleCardList.tsx`): under 720 px the rules table renders as cards (switch, name, action/target/match-mode tags, priority bar) instead of one-letter columns; textareas also start at 7 rows on phones
 - Rule stats tab rebuilt: three stat tiles plus distribution bars by target, action and match mode (`RuleStatsPanel.tsx`)
+- Removed the unused Vite/React starter assets (`public/vite.svg`, `src/assets/react.svg`)
 - Proper `public/favicon.svg` (was the Vite logo), plus page description, `color-scheme` and theme-color metas; `<html lang>` and the document title now follow the UI language
 
 ### Changed

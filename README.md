@@ -229,7 +229,7 @@ Rules and history live in browser IndexedDB (`CurlFilterDB`, four object stores)
 - Data is per browser. Clearing site data removes rules and history; use export/import to move them.
 - Share links encode strictly in the `#` fragment and are one-way: the page imports them, it never writes state back to an agent. A link with many rules can grow long, and it stays in browser history.
 - The Agent Skill's CLI needs Node 22.18+. Its `scripts/engine/` snapshot is byte-identical to `src/utils` (a unit test enforces this); after changing the engine, run `node skills/curl-filter/scripts/sync-engine.mjs`.
-- The production bundle is one chunk of roughly 666 kB; no code splitting yet.
+- The production bundle is one chunk of about 1.3 MB (416 kB gzipped), mostly Ant Design; no code splitting yet (manual chunk splits broke React initialization).
 
 ## Contributing
 

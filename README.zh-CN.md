@@ -229,7 +229,7 @@ skills/curl-filter/            # Agent Skill：SKILL.md、参考文档与命令�
 - 数据按浏览器隔离。清除站点数据会同时清掉规则和历史；换设备请用导出/导入。
 - 分享链接只编码在 `#` 片段里，且是单向的：网页只导入，不会把状态写回 Agent。规则很多时链接会变长，也会留在浏览器历史里。
 - Agent Skill 的命令行需要 Node 22.18+。它的 `scripts/engine/` 快照与 `src/utils` 逐字节一致（有单测守护）；改完引擎后跑一次 `node skills/curl-filter/scripts/sync-engine.mjs`。
-- 生产包是约 666 kB 的单个 chunk，暂未做代码分割。
+- 生产包是约 1.3 MB 的单个 chunk（gzip 后约 416 kB），体积主要来自 Ant Design；暂未做代码分割（手动拆包会导致 React 初始化异常）。
 
 ## 贡献
 
